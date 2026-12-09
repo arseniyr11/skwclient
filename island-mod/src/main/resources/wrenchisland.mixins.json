@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.wrench.island.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["BlockMixin", "CameraMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

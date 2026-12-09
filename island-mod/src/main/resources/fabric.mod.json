@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "wrenchisland",
+  "version": "${version}",
+  "name": "Wrench Island",
+  "description": "Client utility menu in a Dynamic Island style.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.wrench.island.IslandMod"] },
+  "mixins": [{ "config": "wrenchisland.mixins.json", "environment": "client" }],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
