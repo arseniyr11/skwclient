@@ -8,5 +8,5 @@ public final class BoolSetting extends Setting {
     public boolean get() { return value; }
     public void set(boolean v) { if (v != value) { value = v; fire(); } }
     public void toggle() { set(!value); }
-    @Override public String display() { return value ? "on" : "off"; }
+    @Override public String display() { return value ? "ВКЛ" : "ВЫКЛ"; }
 }
