@@ -42,7 +42,7 @@ public final class Freecam extends Module {
         MinecraftClient mc = MinecraftClient.getInstance();
         ClientPlayerEntity p = mc.player;
         if (p == null) { mc.execute(() -> setEnabled(false)); return; }
-        cur = prev = mc.gameRenderer.getCamera().getPos();
+        cur = prev = mc.gameRenderer.getCamera().getCameraPos();
         savedInput = p.input;
         p.input = new Input();
         active = true;
@@ -75,8 +75,8 @@ public final class Freecam extends Module {
         BlockHitResult bhr = w.raycast(new RaycastContext(from, from.add(dir.multiply(blockReach.get())),
                 RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
         boolean blockHit = bhr.getType() != HitResult.Type.MISS;
-        double blockDist = blockHit ? from.distanceTo(bhr.getPos()) : Double.MAX_VALUE;
-        if (blockHit && limitReach.get() && eye.distanceTo(bhr.getPos()) > p.getBlockInteractionRange()) blockHit = false;
+        double blockDist = blockHit ? from.distanceTo(bhr.getCameraPos()) : Double.MAX_VALUE;
+        if (blockHit && limitReach.get() && eye.distanceTo(bhr.getCameraPos()) > p.getBlockInteractionRange()) blockHit = false;
 
         Vec3d eEnd = from.add(dir.multiply(entityReach.get()));
         Entity best = null;
