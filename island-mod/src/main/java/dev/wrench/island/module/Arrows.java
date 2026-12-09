@@ -40,19 +40,19 @@ public final class Arrows extends Module {
     private static final double CROSSBOW_SPEED = 3.15;
     private static final double MAX_ENTITY_DISTANCE = 160.0;
 
-    public final BoolSetting predictMovers = add(new BoolSetting("Predict movers", true));
-    public final BoolSetting hitboxes = add(new BoolSetting("Hitboxes", true));
-    public final BoolSetting faceFill = add(new BoolSetting("Face fill", true));
-    public final BoolSetting players = add(new BoolSetting("Players", true));
-    public final BoolSetting hostiles = add(new BoolSetting("Hostiles", true));
-    public final BoolSetting passives = add(new BoolSetting("Passives", true));
-    public final NumSetting maxTicks = add(new NumSetting("Max ticks", 120, 20, 200, 10));
-    public final NumSetting fovScale = add(new NumSetting("FOV scale", 1.0, 0.7, 1.3, 0.01));
+    public final BoolSetting predictMovers = add(new BoolSetting("Учитывать движение", true));
+    public final BoolSetting hitboxes = add(new BoolSetting("Хитбоксы", true));
+    public final BoolSetting faceFill = add(new BoolSetting("Заливка грани", true));
+    public final BoolSetting players = add(new BoolSetting("Игроки", true));
+    public final BoolSetting hostiles = add(new BoolSetting("Враждебные", true));
+    public final BoolSetting passives = add(new BoolSetting("Мирные и NPC", true));
+    public final NumSetting maxTicks = add(new NumSetting("Дальность прогноза", 120, 20, 200, 10));
+    public final NumSetting fovScale = add(new NumSetting("Масштаб обзора", 1.0, 0.7, 1.3, 0.01));
 
     private Map<Integer, Vec3d> lastPos = new HashMap<>();
     private Map<Integer, Vec3d> velocity = new HashMap<>();
 
-    public Arrows() { super("Arrows"); }
+    public Arrows() { super("Траектория"); }
 
     @Override protected void onDisable() {
         lastPos = new HashMap<>();
