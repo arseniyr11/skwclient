@@ -69,7 +69,7 @@ public final class Arrows extends Module {
         for (Entity e : mc.world.getEntities()) {
             if (!(e instanceof LivingEntity)) continue;
             int id = e.getId();
-            Vec3d now = e.getPos();
+            Vec3d now = e.getEntityPos();
             Vec3d old = lastPos.get(id);
             Vec3d v = old == null ? Vec3d.ZERO : now.subtract(old);
             if (v.lengthSquared() > 2.25) v = Vec3d.ZERO; // teleport or respawn, not a real velocity
@@ -91,13 +91,13 @@ public final class Arrows extends Module {
             if (speed <= 0.0) return;
             Camera cam = mc.gameRenderer.getCamera();
             boolean firstPerson = !cam.isThirdPerson();
-            Vec3d eye = firstPerson ? cam.getPos() : p.getEyePos();
+            Vec3d eye = firstPerson ? cam.getCameraPos() : p.getEyePos();
             float yaw = firstPerson ? cam.getYaw() : p.getYaw();
             float pitch = firstPerson ? cam.getPitch() : p.getPitch();
 
             Trajectory t = simulate(mc, p, speed, eye, yaw, pitch);
             double fov = mc.options.getFov().getValue() * bowZoom(p) * fovScale.get();
-            TrajectoryRenderer.render(mc, ctx, t, cam.getPos(), cam.getYaw(), cam.getPitch(), fov,
+            TrajectoryRenderer.render(mc, ctx, t, cam.getCameraPos(), cam.getYaw(), cam.getPitch(), fov,
                     hitboxes.get(), faceFill.get());
         } catch (Throwable t) {
             IslandMod.LOG.error("Arrows overlay failed and was disabled", t);
@@ -137,7 +137,7 @@ public final class Arrows extends Module {
         List<Vec3d> vels = new ArrayList<>();
         for (Entity e : w.getEntities()) {
             if (!Targets.valid(mc, e, players.get(), hostiles.get(), passives.get(), true)) continue;
-            if (e.getPos().distanceTo(eye) > MAX_ENTITY_DISTANCE) continue;
+            if (e.getEntityPos().distanceTo(eye) > MAX_ENTITY_DISTANCE) continue;
             boxes.add(e.getBoundingBox());
             vels.add(predictMovers.get() ? velocity.getOrDefault(e.getId(), Vec3d.ZERO) : Vec3d.ZERO);
         }
@@ -151,7 +151,7 @@ public final class Arrows extends Module {
             BlockHitResult bhr = w.raycast(new RaycastContext(pos, next,
                     RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
             boolean blockHit = bhr.getType() != HitResult.Type.MISS;
-            double blockDist = blockHit ? pos.distanceTo(bhr.getPos()) : Double.MAX_VALUE;
+            double blockDist = blockHit ? pos.distanceTo(bhr.getEntityPos()) : Double.MAX_VALUE;
 
             int hit = -1;
             double hitDist = Double.MAX_VALUE;
@@ -170,7 +170,7 @@ public final class Arrows extends Module {
                 return new Trajectory(points, true, hitPoint, null, List.of(hitBox), null);
             }
             if (blockHit) {
-                points.add(bhr.getPos());
+                points.add(bhr.getEntityPos());
                 return blockResult(w, p, bhr, points);
             }
 
@@ -199,6 +199,6 @@ public final class Arrows extends Module {
             }
             face = shape.getBoundingBox().offset(bp);
         }
-        return new Trajectory(points, false, bhr.getPos(), bhr.getSide(), out, face);
+        return new Trajectory(points, false, bhr.getEntityPos(), bhr.getSide(), out, face);
     }
 }
