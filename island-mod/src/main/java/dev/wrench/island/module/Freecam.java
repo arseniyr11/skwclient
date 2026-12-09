@@ -21,17 +21,17 @@ import java.util.Optional;
  * body stands still; mouse look still rotates the player (and the camera follows that rotation).
  */
 public final class Freecam extends Module {
-    public final NumSetting speed = add(new NumSetting("Speed", 0.8, 0.1, 5.0, 0.1));
-    public final BoolSetting interact = add(new BoolSetting("Interact", true));
-    public final BoolSetting limitReach = add(new BoolSetting("Limit reach", true));
-    public final NumSetting entityReach = add(new NumSetting("Entity reach", 3.0, 1.0, 64.0, 0.5));
-    public final NumSetting blockReach = add(new NumSetting("Block reach", 4.5, 1.0, 64.0, 0.5));
+    public final NumSetting speed = add(new NumSetting("Скорость", 0.8, 0.1, 5.0, 0.1));
+    public final BoolSetting interact = add(new BoolSetting("Взаимодействие", true));
+    public final BoolSetting limitReach = add(new BoolSetting("Ограничить дистанцию", true));
+    public final NumSetting entityReach = add(new NumSetting("Дистанция до сущностей", 3.0, 1.0, 64.0, 0.5));
+    public final NumSetting blockReach = add(new NumSetting("Дистанция до блоков", 4.5, 1.0, 64.0, 0.5));
 
     private static volatile boolean active;
     private static Vec3d prev = Vec3d.ZERO, cur = Vec3d.ZERO;
     private Input savedInput;
 
-    public Freecam() { super("Freecam"); }
+    public Freecam() { super("Фрикам"); }
 
     public static boolean active() { return active; }
 
@@ -60,7 +60,7 @@ public final class Freecam extends Module {
      * Runs at the start of every client tick, before vanilla input handling. Replaces the vanilla crosshair
      * target with a ray cast from the camera, so left click attacks / breaks and right click uses what the
      * camera is pointing at. The server still validates distance from the REAL player body: with
-     * "Limit reach" on, only hits the server's own reach check will accept are allowed through.
+     * "Ограничить дистанцию" on, only hits the server's own reach check will accept are allowed through.
      */
     public void beforeTick(MinecraftClient mc) {
         if (!active || !interact.get()) return;
