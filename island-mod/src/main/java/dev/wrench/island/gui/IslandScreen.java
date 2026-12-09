@@ -53,6 +53,10 @@ public final class IslandScreen extends Screen {
         return m != null && m.settings.size() > 12 ? 3 : 2;
     }
 
+    private static String displayName(Module module) {
+        return "XRay".equals(module.name) ? "Рентген" : module.name;
+    }
+
     private static float edge(int x, float t, float melt) {
         return melt * (3.2f + 2.4f * (float) Math.sin(x * 0.12 + t * 2.4) + 1.4f * (float) Math.sin(x * 0.047 - t * 1.5));
     }
