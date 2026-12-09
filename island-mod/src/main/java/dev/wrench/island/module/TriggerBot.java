@@ -21,23 +21,23 @@ import java.util.Random;
 public final class TriggerBot extends Module {
     private static final int MIN_HIT_GAP_TICKS = 3;
 
-    public final BoolSetting players = add(new BoolSetting("Players", true));
-    public final BoolSetting hostiles = add(new BoolSetting("Hostiles", true));
-    public final BoolSetting passives = add(new BoolSetting("Passives", false));
-    public final BoolSetting invisible = add(new BoolSetting("Invisible", true));
-    public final BoolSetting ignoreTeam = add(new BoolSetting("No team", true));
-    public final BoolSetting ignoreTamed = add(new BoolSetting("No tamed", true));
-    public final BoolSetting ignoreBlocking = add(new BoolSetting("No blocking", false));
-    public final BoolSetting waitIFrames = add(new BoolSetting("I-frames", false));
-    public final BoolSetting weaponOnly = add(new BoolSetting("Weapon", false));
-    public final BoolSetting holdKey = add(new BoolSetting("Hold LMB", false));
-    public final BoolSetting crits = add(new BoolSetting("Crits", false));
-    public final NumSetting critWait = add(new NumSetting("Crit wait", 0, 0, 40, 1));
-    public final NumSetting maxRange = add(new NumSetting("Range", 3.0, 1.0, 6.0, 0.1));
-    public final NumSetting cooldown = add(new NumSetting("Cooldown", 0.95, 0.5, 1.0, 0.01));
-    public final NumSetting reactMin = add(new NumSetting("React min", 0, 0, 10, 1));
-    public final NumSetting reactMax = add(new NumSetting("React max", 2, 0, 10, 1));
-    public final NumSetting missChance = add(new NumSetting("Miss %", 0, 0, 20, 1));
+    public final BoolSetting players = add(new BoolSetting("Игроки", true));
+    public final BoolSetting hostiles = add(new BoolSetting("Враждебные", true));
+    public final BoolSetting passives = add(new BoolSetting("Мирные и NPC", true));
+    public final BoolSetting invisible = add(new BoolSetting("Невидимые", true));
+    public final BoolSetting ignoreTeam = add(new BoolSetting("Не трогать союзников", true));
+    public final BoolSetting ignoreTamed = add(new BoolSetting("Не трогать питомцев", true));
+    public final BoolSetting ignoreBlocking = add(new BoolSetting("Не атаковать со щитом", false));
+    public final BoolSetting waitIFrames = add(new BoolSetting("Учитывать неуязвимость", false));
+    public final BoolSetting weaponOnly = add(new BoolSetting("Только оружие", false));
+    public final BoolSetting holdKey = add(new BoolSetting("Удерживать ЛКМ", false));
+    public final BoolSetting crits = add(new BoolSetting("Критические удары", false));
+    public final NumSetting critWait = add(new NumSetting("Ожидание крита", 0, 0, 40, 1));
+    public final NumSetting maxRange = add(new NumSetting("Дистанция", 3.0, 1.0, 6.0, 0.1));
+    public final NumSetting cooldown = add(new NumSetting("Перезарядка", 0.95, 0.5, 1.0, 0.01));
+    public final NumSetting reactMin = add(new NumSetting("Мин. реакция", 0, 0, 10, 1));
+    public final NumSetting reactMax = add(new NumSetting("Макс. реакция", 2, 0, 10, 1));
+    public final NumSetting missChance = add(new NumSetting("Промахи, %", 0, 0, 20, 1));
 
     private final KillAura killAura;
     private final Random rng = new Random();
@@ -48,7 +48,7 @@ public final class TriggerBot extends Module {
     private double threshold = 0.95;
 
     TriggerBot(KillAura killAura) {
-        super("Trigger");
+        super("Триггер");
         this.killAura = killAura;
     }
 
