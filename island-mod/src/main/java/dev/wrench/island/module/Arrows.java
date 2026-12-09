@@ -151,7 +151,7 @@ public final class Arrows extends Module {
             BlockHitResult bhr = w.raycast(new RaycastContext(pos, next,
                     RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
             boolean blockHit = bhr.getType() != HitResult.Type.MISS;
-            double blockDist = blockHit ? pos.distanceTo(bhr.getEntityPos()) : Double.MAX_VALUE;
+            double blockDist = blockHit ? pos.distanceTo(bhr.getPos()) : Double.MAX_VALUE;
 
             int hit = -1;
             double hitDist = Double.MAX_VALUE;
@@ -170,7 +170,7 @@ public final class Arrows extends Module {
                 return new Trajectory(points, true, hitPoint, null, List.of(hitBox), null);
             }
             if (blockHit) {
-                points.add(bhr.getEntityPos());
+                points.add(bhr.getPos());
                 return blockResult(w, p, bhr, points);
             }
 
@@ -199,6 +199,6 @@ public final class Arrows extends Module {
             }
             face = shape.getBoundingBox().offset(bp);
         }
-        return new Trajectory(points, false, bhr.getEntityPos(), bhr.getSide(), out, face);
+        return new Trajectory(points, false, bhr.getPos(), bhr.getSide(), out, face);
     }
 }
