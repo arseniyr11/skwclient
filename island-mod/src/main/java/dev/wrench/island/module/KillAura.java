@@ -19,21 +19,21 @@ import java.util.Random;
  * Rotation here is the visible player rotation (not silent). Values are UNCALIBRATED against any anticheat.
  */
 public final class KillAura extends Module {
-    public final ModeSetting profile = add(new ModeSetting("Profile", 2, "Custom", "Weak", "Medium", "Strict"));
-    public final BoolSetting reactionDelay = add(new BoolSetting("Reaction delay", true));
-    public final NumSetting missChance = add(new NumSetting("Miss %", 3, 0, 20, 1));
-    public final BoolSetting sticky = add(new BoolSetting("Sticky target", true));
-    public final BoolSetting players = add(new BoolSetting("Players", true));
-    public final BoolSetting hostiles = add(new BoolSetting("Hostiles", true));
-    public final BoolSetting passives = add(new BoolSetting("Passives", false));
-    public final BoolSetting invisible = add(new BoolSetting("Invisible", false));
-    public final BoolSetting throughWalls = add(new BoolSetting("Through walls", false));
-    public final BoolSetting weaponOnly = add(new BoolSetting("Weapon only", false));
-    public final BoolSetting rotate = add(new BoolSetting("Rotate", true));
-    public final NumSetting range = add(new NumSetting("Range", 3.0, 2.0, 6.0, 0.1));
-    public final NumSetting fov = add(new NumSetting("FOV", 110, 30, 360, 5));
-    public final NumSetting turnSpeed = add(new NumSetting("Turn speed", 28, 4, 120, 1));
-    public final NumSetting cooldown = add(new NumSetting("Cooldown", 0.95, 0.5, 1.0, 0.01));
+    public final ModeSetting profile = add(new ModeSetting("Профиль", 2, "Свои", "Мягкий", "Средний", "Строгий"));
+    public final BoolSetting reactionDelay = add(new BoolSetting("Задержка реакции", true));
+    public final NumSetting missChance = add(new NumSetting("Промахи, %", 3, 0, 20, 1));
+    public final BoolSetting sticky = add(new BoolSetting("Фиксировать цель", true));
+    public final BoolSetting players = add(new BoolSetting("Игроки", true));
+    public final BoolSetting hostiles = add(new BoolSetting("Враждебные", true));
+    public final BoolSetting passives = add(new BoolSetting("Мирные и NPC", true));
+    public final BoolSetting invisible = add(new BoolSetting("Невидимые", false));
+    public final BoolSetting throughWalls = add(new BoolSetting("Сквозь стены", false));
+    public final BoolSetting weaponOnly = add(new BoolSetting("Только оружие", false));
+    public final BoolSetting rotate = add(new BoolSetting("Поворот к цели", true));
+    public final NumSetting range = add(new NumSetting("Дистанция", 3.0, 2.0, 6.0, 0.1));
+    public final NumSetting fov = add(new NumSetting("Угол обзора", 110, 30, 360, 5));
+    public final NumSetting turnSpeed = add(new NumSetting("Скорость поворота", 28, 4, 120, 1));
+    public final NumSetting cooldown = add(new NumSetting("Перезарядка", 0.95, 0.5, 1.0, 0.01));
 
     private final Random rng = new Random();
     private LivingEntity target;
@@ -47,7 +47,7 @@ public final class KillAura extends Module {
     private float lastSy, lastSp;
 
     public KillAura() {
-        super("KillAura");
+        super("Аура");
         profile.onChange(this::applyProfile);
     }
 
