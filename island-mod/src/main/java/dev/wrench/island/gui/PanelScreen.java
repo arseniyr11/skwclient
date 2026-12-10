@@ -39,7 +39,7 @@ public final class PanelScreen extends Screen {
     private static final int KNOB = 0xFF101013, TRACK = 0xFF33333A, LINE = 0xFF2A2A30;
     private static final int SIDE_W = 92, HEAD_H = 26, PAD = 8, GAP = 6;
     private static final int CARD_HEAD = 20, ROW_BOOL = 15, ROW_NUM = 24, CARD_PAD = 6;
-    private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3;
+    private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4;
 
     private enum Cat {
         ALL("Все"), COMBAT("Бой"), MOVE("Движение"), PLAYER("Игрок"), RENDER("Визуал");
@@ -144,8 +144,8 @@ public final class PanelScreen extends Screen {
 
         // sidebar
         Draw.roundRect(ctx, px + 4, py + 4, SIDE_W - 4, ph - 8, 8, SIDE_BG);
-        ctx.drawText(this.textRenderer, "Wrench", px + 14, py + 11, TEXT, false);
-        ctx.drawText(this.textRenderer, "Категории", px + 14, py + 28, DIM, false);
+        UiFont.draw(ctx, this.textRenderer, "Wrench", px + 14, py + 11, TEXT, false);
+        UiFont.draw(ctx, this.textRenderer, "Категории", px + 14, py + 28, DIM, false);
         Cat[] cats = Cat.values();
         for (int i = 0; i < cats.length; i++) {
             Cat c = cats[i];
@@ -249,6 +249,7 @@ public final class PanelScreen extends Screen {
             switch (h.kind) {
                 case K_CAT -> { cat = h.cat; lastCat = h.cat; scroll = 0f; }
                 case K_SWITCH -> switchRequested = true;
+                case K_FONT -> UiFont.cycle();
                 case K_MODULE -> h.module.toggle();
                 default -> {
                     if (h.setting instanceof BoolSetting b) b.toggle();
