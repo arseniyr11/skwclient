@@ -19,9 +19,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f incoming/skwclient-new-menu.zip
+          archive="incoming/skwclient-new-menu(3).zip"
+          if [[ ! -f "$archive" ]]; then
+            archive="incoming/skwclient-new-menu.zip"
+          fi
+          test -f "$archive"
           mkdir -p /tmp/skwclient-import
-          unzip -q incoming/skwclient-new-menu.zip -d /tmp/skwclient-import
+          unzip -q "$archive" -d /tmp/skwclient-import
 
           extracted="/tmp/skwclient-import"
           if [[ -d "$extracted/skwclient-main/island-mod" ]]; then
