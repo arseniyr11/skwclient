@@ -2,6 +2,7 @@ package dev.wrench.island.gui;
 
 import dev.wrench.island.IslandMod;
 import dev.wrench.island.module.AimAssist;
+import dev.wrench.island.module.Arrows;
 import dev.wrench.island.module.AntiAfk;
 import dev.wrench.island.module.AutoTool;
 import dev.wrench.island.module.BoolSetting;
@@ -81,8 +82,9 @@ public final class PanelScreen extends Screen {
     private static Cat catOf(Module m) {
         if (m instanceof KillAura || m instanceof TriggerBot || m instanceof AimAssist || m instanceof Velocity) return Cat.COMBAT;
         if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step) return Cat.MOVE;
-        if (m instanceof AutoTool || m instanceof AntiAfk || m instanceof FastPlace) return Cat.PLAYER;
-        if (m.name.equalsIgnoreCase("Trajectory") || m.name.equalsIgnoreCase("Arrows") || m.name.equalsIgnoreCase("XRay")) return Cat.RENDER;
+        if (m instanceof AutoTool || m instanceof FastPlace) return Cat.PLAYER;
+        if (m instanceof AntiAfk) return Cat.UTILITY;
+        if (m instanceof Arrows || m.name.equalsIgnoreCase("XRay")) return Cat.RENDER;
         return Cat.UTILITY;
     }
     private static String shown(Module m) {
@@ -98,6 +100,10 @@ public final class PanelScreen extends Screen {
         if (m instanceof AutoTool) return "Auto Tool";
         if (m instanceof FastPlace) return "Fast Place";
         if (m instanceof AntiAfk) return "Anti AFK";
+        if (m instanceof Arrows) return "Projectile Preview";
+        if (m instanceof NoSlow) return "No Slow";
+        if (m instanceof SafeWalk) return "Safe Walk";
+        if (m instanceof Step) return "Step";
         return m.name;
     }
 
