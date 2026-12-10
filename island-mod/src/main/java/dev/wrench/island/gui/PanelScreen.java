@@ -2,6 +2,7 @@ package dev.wrench.island.gui;
 
 import dev.wrench.island.IslandMod;
 import dev.wrench.island.module.*;
+import dev.wrench.island.module.Module;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -158,7 +159,7 @@ public final class PanelScreen extends Screen {
             Gfx.rr(ctx,x,catY,colW,catH,s(14),Gfx.c(28,0xFFFFFF));
             Gfx.ring(ctx,x,catY,colW,catH,s(14),th,Gfx.c(26,0xFFFFFF));
             text(ctx,(UiFont.en?cats[col].en:cats[col].ru).toUpperCase(),x+s(14),catY+catH/2,TEXT);
-            String n=Integer.toString(counts[col]);float bw=tw(n)+s(14);
+            String n=Integer.toString(counts[col]);int bw=Math.round(tw(n))+s(14);
             Gfx.rr(ctx,x+colW-bw-s(10),catY+s(7),bw,s(18),s(9),Gfx.c(34,ACCENT));
             text(ctx,n,x+colW-s(10)-bw/2,catY+catH/2,0xFFDCE8FF);
         }
