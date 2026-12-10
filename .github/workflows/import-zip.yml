@@ -32,9 +32,14 @@ jobs:
             find "$extracted" -mindepth 1 -maxdepth 1 ! -name island-mod -exec mv {} "$extracted/island-mod/" \;
             source_dir="$extracted"
           else
-            echo "Could not locate island-mod/build.gradle in uploaded ZIP"
-            find "$extracted" -maxdepth 4 -type f | head -100
-            exit 1
+            build_file="$(find "$extracted" -type f -path '*/island-mod/build.gradle' -print -quit)"
+            if [[ -n "$build_file" ]]; then
+              source_dir="$(dirname "$(dirname "$build_file")")"
+            else
+              echo "Could not locate island-mod/build.gradle in uploaded ZIP"
+              find "$extracted" -maxdepth 6 -type f | head -100
+              exit 1
+            fi
           fi
 
           test -f "$source_dir/island-mod/build.gradle"
