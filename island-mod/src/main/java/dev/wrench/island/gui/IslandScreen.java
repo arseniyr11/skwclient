@@ -223,6 +223,7 @@ public final class IslandScreen extends Screen {
         if (mx >= fontX0 && mx < fontX1 && my >= fontY0 && my < fontY1) { UiFont.cycle(); return; }
         for (Hit h : hits) {
             if (!h.in(mx, my)) continue;
+            if (h.module != null && !IslandMod.power) return;
             if (h.module == null) { IslandMod.switchStyle(this.client); return; }
             if (h.setting == null) h.module.toggle();
             else if (h.setting instanceof BoolSetting b) b.toggle();

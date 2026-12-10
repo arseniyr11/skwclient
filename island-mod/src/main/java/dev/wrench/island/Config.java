@@ -75,6 +75,10 @@ final class Config {
         if (key.equals("ui.version")) { modernUiConfig = Integer.parseInt(val) >= 2; return; }
         if (key.equals("ui.panel")) { IslandMod.panelStyle = Boolean.parseBoolean(val); return; }
         if (key.equals("ui.font")) { UiFont.set(Integer.parseInt(val)); return; }
+        if (key.equals("ui.face")) { int fi = UiFont.faceByName(val); if (fi >= 0) UiFont.setFace(fi); return; }
+        if (key.equals("ui.power")) { IslandMod.power = !val.equals("false"); return; }
+        if (key.equals("ui.lang")) { UiFont.en = val.equals("en"); return; }
+        if (key.equals("ui.texty")) { UiFont.textDy = Float.parseFloat(val); return; }
         int slash = key.indexOf('/');
         String moduleName = slash < 0 ? key : key.substring(0, slash);
         Module m = find(mm, moduleName);
@@ -104,8 +108,12 @@ final class Config {
         sb.append("ui.version=2").append('\n');
         sb.append("ui.panel=").append(IslandMod.panelStyle).append('\n');
         sb.append("ui.font=").append(UiFont.selected()).append('\n');
+        sb.append("ui.face=").append(UiFont.faceName(UiFont.face())).append('\n');
+        sb.append("ui.power=").append(IslandMod.power).append('\n');
+        sb.append("ui.lang=").append(UiFont.en ? "en" : "ru").append('\n');
+        sb.append("ui.texty=").append(UiFont.textDy).append('\n');
         for (Module m : mm.all) {
-            if (!(m instanceof Freecam)) sb.append(m.name).append("/enabled=").append(m.isEnabled()).append('\n');
+            if (!(m instanceof Freecam)) sb.append(m.name).append("/enabled=").append(IslandMod.power ? m.isEnabled() : IslandMod.saved.contains(m)).append('\n');
             for (Setting s : m.settings) {
                 sb.append(m.name).append('/').append(s.name).append('=');
                 if (s instanceof BoolSetting b) sb.append(b.get());
@@ -125,7 +133,10 @@ final class Config {
             for (Module m : mm.all) {
                 if (m instanceof Freecam) continue;
                 String v = pendingEnabled.get(m.name);
-                if (v != null) m.setEnabled(Boolean.parseBoolean(v));
+                if (v == null) continue;
+                boolean want = Boolean.parseBoolean(v);
+                if (IslandMod.power) m.setEnabled(want);
+                else if (want) IslandMod.saved.add(m);
             }
             pendingEnabled.clear();
             return;
