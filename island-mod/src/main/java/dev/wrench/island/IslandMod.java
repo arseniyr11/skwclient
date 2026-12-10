@@ -2,6 +2,8 @@ package dev.wrench.island;
 
 import dev.wrench.island.gui.IslandScreen;
 import dev.wrench.island.gui.PanelScreen;
+import dev.wrench.island.module.Freecam;
+import dev.wrench.island.module.Module;
 import dev.wrench.island.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -19,6 +21,22 @@ public final class IslandMod implements ClientModInitializer {
     /** false = Dynamic Island, true = panel with categories. Kept until the game is closed. */
     static boolean panelStyle = true;
     private static boolean pageUpWasDown;
+    /** Master switch: when false every module is off and the menus are locked. */
+    public static boolean power = true;
+    /** Modules that were enabled when the master switch was turned off (restored on turn-on). */
+    public static final java.util.Set<Module> saved = new java.util.HashSet<>();
+
+    public static void setPower(boolean on) {
+        if (on == power) return;
+        power = on;
+        if (!on) {
+            saved.clear();
+            for (Module m : MODULES.all) if (m.isEnabled()) { saved.add(m); m.setEnabled(false); }
+        } else {
+            for (Module m : saved) if (!(m instanceof Freecam)) m.setEnabled(true);
+            saved.clear();
+        }
+    }
 
     @Override
     public void onInitializeClient() {
