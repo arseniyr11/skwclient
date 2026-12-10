@@ -3,6 +3,7 @@ package dev.wrench.island.gui;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -23,7 +24,7 @@ public final class UiFont {
     public static void cycle() { set(selected + 1); }
     public static String label() { return NAMES[selected]; }
     public static void draw(DrawContext ctx, TextRenderer renderer, String value, int x, int y, int color, boolean shadow) {
-        Text text = Text.literal(value).setStyle(Style.EMPTY.withFont(IDS[selected]));
+        Text text = Text.literal(value).setStyle(Style.EMPTY.withFont(new StyleSpriteSource.Font(IDS[selected])));
         ctx.drawText(renderer, text, x, y, color, shadow);
     }
 }
