@@ -6,6 +6,7 @@ import dev.wrench.island.module.Module;
 import dev.wrench.island.module.ModeSetting;
 import dev.wrench.island.module.NumSetting;
 import dev.wrench.island.module.Setting;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -45,7 +46,13 @@ public final class IslandScreen extends Screen {
     private NumSetting dragging;
     private Hit dragHit;
 
-    public IslandScreen() { super(Text.empty()); }
+    public IslandScreen() {
+        super(Text.empty());
+        // Take the current button state so the click that switched menus is not replayed here.
+        long win = MinecraftClient.getInstance().getWindow().getHandle();
+        lastL = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        lastR = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+    }
 
     @Override public boolean shouldPause() { return false; }
 
@@ -83,7 +90,10 @@ public final class IslandScreen extends Screen {
         panelH += (targetH - panelH) * Math.min(1f, dt * 14f);
         if (open == null && panelH < 0.5f) { panelH = 0; shown = null; }
 
-        int H = BASE_H + Math.round(panelH);
+        int chipsPerRow = Math.max(3, (iw - 2 * PAD + GAP) / 70);
+        int chipRows = (mods.size() + chipsPerRow - 1) / chipsPerRow;
+        int baseH = 24 + chipRows * CHIP_H + (chipRows - 1) * 6;
+        int H = baseH + Math.round(panelH);
         int y0 = y1 - H;
         int r = Math.min(23, H / 2);
         float melt = 0.7f + 0.3f * (float) Math.sin(t * 0.6);
@@ -103,8 +113,15 @@ public final class IslandScreen extends Screen {
             }
         }
 
+        // view switch pill above the island
+        String sw = "Панель";
+        int swW = this.textRenderer.getWidth(sw) + 14, swX = x1 - swW - 4, swY = y0 - 18;
+        Draw.roundRect(ctx, swX, swY, swW, 14, 7, 0xFF000000 | GRAY);
+        ctx.drawText(this.textRenderer, sw, swX + 7, swY + 3, 0xFFC7C7CC, false);
+        hits.add(new Hit(swX, swY, swX + swW, swY + 14, null, null));
+
         // settings panel
-        int panelBottom = y1 - BASE_H;
+        int panelBottom = y1 - baseH;
         if (shown != null && panelH > 1f) {
             ctx.enableScissor(x0, y0 + 4, x1, panelBottom + 2);
             boolean clickable = open == shown && panelH > targetH * 0.9f;
@@ -133,17 +150,19 @@ public final class IslandScreen extends Screen {
             ctx.disableScissor();
         }
 
-        // module chips
+        // module chips, several rows when there are many modules
         int n = mods.size();
-        int chipW = (iw - 2 * PAD - (n - 1) * GAP) / n;
-        int chipY = y1 - BASE_H + 12;
+        int chipW = (iw - 2 * PAD - (chipsPerRow - 1) * GAP) / chipsPerRow;
+        int chipTop = y1 - baseH + 12;
         for (int i = 0; i < n; i++) {
             Module m = mods.get(i);
-            int cx0 = x0 + PAD + i * (chipW + GAP);
+            int cx0 = x0 + PAD + (i % chipsPerRow) * (chipW + GAP);
+            int chipY = chipTop + (i / chipsPerRow) * (CHIP_H + 6);
             if (m == open) Draw.roundRect(ctx, cx0 - 1, chipY - 1, chipW + 2, CHIP_H + 2, 12, Draw.argb(0x90, 0xFFFFFF));
             Draw.roundRect(ctx, cx0, chipY, chipW, CHIP_H, 11, 0xFF000000 | (m.isEnabled() ? ACCENT : GRAY));
-            int tw = this.textRenderer.getWidth(m.name);
-            ctx.drawText(this.textRenderer, m.name, cx0 + (chipW - tw) / 2, chipY + 7, m.isEnabled() ? 0xFFFFFFFF : 0xFFC7C7CC, false);
+            String label = this.textRenderer.trimToWidth(displayName(m), chipW - 8);
+            int tw = this.textRenderer.getWidth(label);
+            ctx.drawText(this.textRenderer, label, cx0 + (chipW - tw) / 2, chipY + 7, m.isEnabled() ? 0xFFFFFFFF : 0xFFC7C7CC, false);
             hits.add(new Hit(cx0, chipY, cx0 + chipW, chipY + CHIP_H, m, null));
         }
 
@@ -199,6 +218,7 @@ public final class IslandScreen extends Screen {
     private void leftDown(int mx, int my) {
         for (Hit h : hits) {
             if (!h.in(mx, my)) continue;
+            if (h.module == null) { IslandMod.switchStyle(this.client); return; }
             if (h.setting == null) h.module.toggle();
             else if (h.setting instanceof BoolSetting b) b.toggle();
             else if (h.setting instanceof ModeSetting ms) ms.cycle();
@@ -216,7 +236,7 @@ public final class IslandScreen extends Screen {
 
     private void rightDown(int mx, int my) {
         for (Hit h : hits) {
-            if (h.in(mx, my) && h.setting == null) {
+            if (h.in(mx, my) && h.module != null && h.setting == null) {
                 open = (open == h.module) ? null : h.module;
                 return;
             }

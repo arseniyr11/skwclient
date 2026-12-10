@@ -8,10 +8,36 @@ import java.util.List;
 public final class ModuleManager {
     public final KillAura killAura = new KillAura();
     public final TriggerBot triggerBot = new TriggerBot(killAura);
+    public final AimAssist aimAssist = new AimAssist(killAura);
+    public final Velocity velocity = new Velocity();
+    public final Sprint sprint = new Sprint();
+    public final NoSlow noSlow = new NoSlow();
+    public final SafeWalk safeWalk = new SafeWalk();
+    public final Step step = new Step();
+    public final AutoTool autoTool = new AutoTool();
+    public final FastPlace fastPlace = new FastPlace();
+    public final AntiAfk antiAfk = new AntiAfk();
     public final XRay xray = new XRay();
     public final Freecam freecam = new Freecam();
     public final Arrows arrows = new Arrows();
-    public final List<Module> all = List.of(killAura, triggerBot, xray, freecam, arrows);
+    public final List<Module> all = List.of(killAura, triggerBot, aimAssist, velocity, sprint, noSlow, safeWalk,
+            step, autoTool, fastPlace, antiAfk, xray, freecam, arrows);
+
+    /** Start of every client tick, before vanilla input handling. */
+    public void beforeTick(MinecraftClient mc) {
+        try {
+            velocity.beforeTick(mc);
+        } catch (Throwable t) {
+            IslandMod.LOG.error("module {} failed and was disabled", velocity.name, t);
+            velocity.setEnabled(false);
+        }
+        try {
+            autoTool.beforeTick(mc);
+        } catch (Throwable t) {
+            IslandMod.LOG.error("module {} failed and was disabled", autoTool.name, t);
+            autoTool.setEnabled(false);
+        }
+    }
 
     public void tick(MinecraftClient mc) {
         boolean inWorld = mc.player != null && mc.world != null && mc.interactionManager != null;

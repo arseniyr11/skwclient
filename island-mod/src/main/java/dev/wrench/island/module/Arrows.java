@@ -2,11 +2,11 @@ package dev.wrench.island.module;
 
 import dev.wrench.island.IslandMod;
 import dev.wrench.island.gui.TrajectoryRenderer;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.Camera;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -21,6 +21,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
 import net.minecraft.world.RaycastContext;
 
 import java.util.ArrayList;
@@ -30,13 +31,12 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Arrow landing preview for bows and charged crossbows. Physics (vanilla arrow): per tick move by velocity,
- * multiply by 0.99 (0.6 in water), subtract 0.05 from vertical speed. Bow divergence is random in vanilla and
- * is not simulated. Entities are extrapolated with their measured per-tick velocity.
- * Drawn as a 2D overlay projected from the camera, so it is not hidden by walls.
+ * Landing preview for bow, crossbow, trident, ender pearl and other thrown items. Physics per tick: move by the
+ * velocity, multiply it by the drag of the medium, subtract the item's gravity. Random divergence is not
+ * simulated. Entities are extrapolated with their measured per-tick velocity.
+ * Drawn inside the 3D world (see TrajectoryRenderer), so it is hidden by blocks like any world object.
  */
 public final class Arrows extends Module {
-    private static final double ARROW_MARGIN = 0.3;
     private static final double CROSSBOW_SPEED = 3.15;
     private static final double MAX_ENTITY_DISTANCE = 160.0;
 
@@ -47,7 +47,8 @@ public final class Arrows extends Module {
     public final BoolSetting hostiles = add(new BoolSetting("Враждебные", true));
     public final BoolSetting passives = add(new BoolSetting("Мирные и NPC", true));
     public final NumSetting maxTicks = add(new NumSetting("Дальность прогноза", 120, 20, 200, 10));
-    public final NumSetting fovScale = add(new NumSetting("Масштаб обзора", 1.0, 0.7, 1.3, 0.01));
+    public final BoolSetting thrown = add(new BoolSetting("Жемчуг и бросаемые", true));
+    public final NumSetting lineWidth = add(new NumSetting("Толщина линии", 2.5, 1.0, 8.0, 0.5));
 
     private Map<Integer, Vec3d> lastPos = new HashMap<>();
     private Map<Integer, Vec3d> velocity = new HashMap<>();
@@ -82,55 +83,63 @@ public final class Arrows extends Module {
         velocity = newVel;
     }
 
-    /** Called from the HUD callback every frame. */
-    public void render(MinecraftClient mc, DrawContext ctx) {
+    /** Launch parameters of one projectile kind. Speed in blocks per tick; drag and gravity per tick. */
+    private record Shot(double speed, double gravity, double drag, double waterDrag, double pitchOffset, double margin) {}
+
+    /** Called every frame from the world render event, before translucent terrain. */
+    public void renderWorld(WorldRenderContext ctx) {
+        MinecraftClient mc = MinecraftClient.getInstance();
         if (!isEnabled() || mc.player == null || mc.world == null || mc.options.hudHidden) return;
         try {
             ClientPlayerEntity p = mc.player;
-            double speed = shotSpeed(p);
-            if (speed <= 0.0) return;
-            Camera cam = mc.gameRenderer.getCamera();
-            boolean firstPerson = !cam.isThirdPerson();
-            Vec3d eye = firstPerson ? cam.getCameraPos() : p.getEyePos();
-            float yaw = firstPerson ? cam.getYaw() : p.getYaw();
-            float pitch = firstPerson ? cam.getPitch() : p.getPitch();
-
-            Trajectory t = simulate(mc, p, speed, eye, yaw, pitch);
-            double fov = mc.options.getFov().getValue() * bowZoom(p) * fovScale.get();
-            TrajectoryRenderer.render(mc, ctx, t, cam.getCameraPos(), cam.getYaw(), cam.getPitch(), fov,
-                    hitboxes.get(), faceFill.get());
+            Shot shot = shotFor(p);
+            if (shot == null) return;
+            float td = mc.getRenderTickCounter().getTickProgress(false);
+            Trajectory t = simulate(mc, p, shot, p.getCameraPosVec(td), p.getYaw(td), p.getPitch(td));
+            TrajectoryRenderer.render(ctx, t, mc.gameRenderer.getCamera().getCameraPos(), hitboxes.get(), faceFill.get(),
+                    (float) lineWidth.get());
         } catch (Throwable t) {
             IslandMod.LOG.error("Arrows overlay failed and was disabled", t);
             setEnabled(false);
         }
     }
 
-    /** Arrow launch speed in blocks per tick, or 0 when nothing that fires arrows is ready. */
-    private static double shotSpeed(ClientPlayerEntity p) {
-        if (p.isUsingItem() && p.getActiveItem().isOf(Items.BOW)) {
-            float pull = BowItem.getPullProgress(p.getItemUseTime());
-            return pull < 0.1f ? 0.0 : pull * 3.0;
+    /** What the player would launch right now, or null when nothing that flies is ready. */
+    private Shot shotFor(ClientPlayerEntity p) {
+        if (p.isUsingItem()) {
+            ItemStack use = p.getActiveItem();
+            if (use.isOf(Items.BOW)) {
+                float pull = BowItem.getPullProgress(p.getItemUseTime());
+                return pull < 0.1f ? null : new Shot(pull * 3.0, 0.05, 0.99, 0.6, 0.0, 0.3);
+            }
+            if (use.isOf(Items.TRIDENT)) {
+                // a trident is thrown after 10 ticks of charge; a riptide trident launches the player instead
+                if (p.getItemUseTime() < 10 || EnchantmentHelper.getTridentSpinAttackStrength(use, p) > 0.0f) return null;
+                return new Shot(2.5, 0.05, 0.99, 0.99, 0.0, 0.3);
+            }
         }
-        if (isChargedCrossbow(p.getMainHandStack()) || isChargedCrossbow(p.getOffHandStack())) return CROSSBOW_SPEED;
-        return 0.0;
+        for (ItemStack s : new ItemStack[] {p.getMainHandStack(), p.getOffHandStack()}) {
+            if (isChargedCrossbow(s)) return new Shot(CROSSBOW_SPEED, 0.05, 0.99, 0.6, 0.0, 0.3);
+            if (!thrown.get()) continue;
+            if (s.isOf(Items.ENDER_PEARL) || s.isOf(Items.SNOWBALL) || s.isOf(Items.EGG))
+                return new Shot(1.5, 0.03, 0.99, 0.8, 0.0, 0.2);
+            if (s.isOf(Items.SPLASH_POTION) || s.isOf(Items.LINGERING_POTION))
+                return new Shot(0.5, 0.05, 0.99, 0.8, -20.0, 0.2);
+            if (s.isOf(Items.EXPERIENCE_BOTTLE)) return new Shot(0.7, 0.07, 0.99, 0.8, -20.0, 0.2);
+        }
+        return null;
     }
 
     private static boolean isChargedCrossbow(ItemStack s) {
         return s.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(s);
     }
 
-    /** Field-of-view shrink while drawing a bow (vanilla: up to 15 percent). */
-    private static double bowZoom(ClientPlayerEntity p) {
-        if (!p.isUsingItem() || !p.getActiveItem().isOf(Items.BOW)) return 1.0;
-        double t = p.getItemUseTime() / 20.0;
-        double g = t > 1.0 ? 1.0 : t * t;
-        return 1.0 - g * 0.15;
-    }
-
-    private Trajectory simulate(MinecraftClient mc, ClientPlayerEntity p, double speed, Vec3d eye, float yaw, float pitch) {
+    private Trajectory simulate(MinecraftClient mc, ClientPlayerEntity p, Shot shot, Vec3d eye, float yaw, float pitch) {
         ClientWorld w = mc.world;
+        double yr = Math.toRadians(yaw), pr = Math.toRadians(pitch), po = Math.toRadians(pitch + shot.pitchOffset());
+        Vec3d dir = new Vec3d(-Math.sin(yr) * Math.cos(pr), -Math.sin(po), Math.cos(yr) * Math.cos(pr)).normalize();
         Vec3d pv = p.getVelocity();
-        Vec3d vel = Vec3d.fromPolar(pitch, yaw).multiply(speed).add(pv.x, p.isOnGround() ? 0.0 : pv.y, pv.z);
+        Vec3d vel = dir.multiply(shot.speed()).add(pv.x, p.isOnGround() ? 0.0 : pv.y, pv.z);
         Vec3d pos = eye.subtract(0.0, 0.1, 0.0);
 
         List<Box> boxes = new ArrayList<>();
@@ -148,8 +157,9 @@ public final class Arrows extends Module {
         for (int i = 0; i < limit; i++) {
             Vec3d next = pos.add(vel);
 
+            // COLLIDER, like the projectile itself: grass, flowers and similar blocks do not stop it
             BlockHitResult bhr = w.raycast(new RaycastContext(pos, next,
-                    RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, p));
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, p));
             boolean blockHit = bhr.getType() != HitResult.Type.MISS;
             double blockDist = blockHit ? pos.distanceTo(bhr.getPos()) : Double.MAX_VALUE;
 
@@ -159,7 +169,7 @@ public final class Arrows extends Module {
             Box hitBox = null;
             for (int k = 0; k < boxes.size(); k++) {
                 Box moved = boxes.get(k).offset(vels.get(k).multiply(i + 1));
-                Optional<Vec3d> r = moved.expand(ARROW_MARGIN).raycast(pos, next);
+                Optional<Vec3d> r = moved.expand(shot.margin()).raycast(pos, next);
                 if (r.isEmpty()) continue;
                 double d = pos.distanceTo(r.get());
                 if (d < hitDist) { hitDist = d; hit = k; hitPoint = r.get(); hitBox = moved; }
@@ -167,38 +177,27 @@ public final class Arrows extends Module {
 
             if (hit >= 0 && hitDist <= blockDist) {
                 points.add(hitPoint);
-                return new Trajectory(points, true, hitPoint, null, List.of(hitBox), null);
+                return new Trajectory(points, true, hitPoint, null, null, null, hitBox);
             }
             if (blockHit) {
                 points.add(bhr.getPos());
-                return blockResult(w, p, bhr, points);
+                return blockResult(w, bhr, points);
             }
 
             points.add(next);
             pos = next;
             boolean inWater = w.getFluidState(BlockPos.ofFloored(pos)).isIn(FluidTags.WATER);
-            vel = vel.multiply(inWater ? 0.6 : 0.99).add(0.0, -0.05, 0.0);
+            vel = vel.multiply(inWater ? shot.waterDrag() : shot.drag()).add(0.0, -shot.gravity(), 0.0);
             if (pos.y < w.getBottomY() - 8) break;
         }
-        return new Trajectory(points, false, null, null, List.of(), null);
+        return new Trajectory(points, false, null, null, null, null, null);
     }
 
-    private static Trajectory blockResult(ClientWorld w, ClientPlayerEntity p, BlockHitResult bhr, List<Vec3d> points) {
+    private static Trajectory blockResult(ClientWorld w, BlockHitResult bhr, List<Vec3d> points) {
         BlockPos bp = bhr.getBlockPos();
         BlockState st = w.getBlockState(bp);
         VoxelShape shape = st.getOutlineShape(w, bp);
-        List<Box> out = new ArrayList<>();
-        Box face;
-        if (shape.isEmpty()) {
-            face = new Box(bp);
-            out.add(face);
-        } else {
-            for (Box b : shape.getBoundingBoxes()) {
-                if (out.size() >= 12) break;
-                out.add(b.offset(bp));
-            }
-            face = shape.getBoundingBox().offset(bp);
-        }
-        return new Trajectory(points, false, bhr.getPos(), bhr.getSide(), out, face);
+        if (shape.isEmpty()) shape = VoxelShapes.fullCube();
+        return new Trajectory(points, false, bhr.getPos(), bhr.getSide(), bp, shape, null);
     }
 }

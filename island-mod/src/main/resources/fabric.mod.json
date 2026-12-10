@@ -6,7 +6,10 @@
   "description": "Client utility menu in a Dynamic Island style.",
   "environment": "client",
   "entrypoints": { "client": ["dev.wrench.island.IslandMod"] },
-  "mixins": [{ "config": "wrenchisland.mixins.json", "environment": "client" }],
+  "mixins": [
+    { "config": "wrenchisland.mixins.json", "environment": "client" },
+    { "config": "wrenchisland.soft.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "1.21.11",
