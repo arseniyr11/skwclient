@@ -45,6 +45,7 @@ public final class IslandScreen extends Screen {
     private boolean lastL, lastR;
     private NumSetting dragging;
     private Hit dragHit;
+    private int fontX0, fontY0, fontX1, fontY1;
 
     public IslandScreen() {
         super(Text.empty());
@@ -117,8 +118,13 @@ public final class IslandScreen extends Screen {
         String sw = "Панель";
         int swW = this.textRenderer.getWidth(sw) + 14, swX = x1 - swW - 4, swY = y0 - 18;
         Draw.roundRect(ctx, swX, swY, swW, 14, 7, 0xFF000000 | GRAY);
-        ctx.drawText(this.textRenderer, sw, swX + 7, swY + 3, 0xFFC7C7CC, false);
+        UiFont.draw(ctx, this.textRenderer, sw, swX + 7, swY + 3, 0xFFC7C7CC, false);
         hits.add(new Hit(swX, swY, swX + swW, swY + 14, null, null));
+        String fontLabel = "Font: " + UiFont.label();
+        int fontW = this.textRenderer.getWidth(fontLabel) + 14;
+        fontX0 = swX - fontW - 6; fontY0 = swY; fontX1 = swX - 6; fontY1 = swY + 14;
+        Draw.roundRect(ctx, fontX0, fontY0, fontW, 14, 7, 0xFF000000 | GRAY);
+        UiFont.draw(ctx, this.textRenderer, fontLabel, fontX0 + 7, fontY0 + 3, 0xFFC7C7CC, false);
 
         // settings panel
         int panelBottom = y1 - baseH;
@@ -216,6 +222,7 @@ public final class IslandScreen extends Screen {
     }
 
     private void leftDown(int mx, int my) {
+        if (mx >= fontX0 && mx < fontX1 && my >= fontY0 && my < fontY1) { UiFont.cycle(); return; }
         for (Hit h : hits) {
             if (!h.in(mx, my)) continue;
             if (h.module == null) { IslandMod.switchStyle(this.client); return; }
