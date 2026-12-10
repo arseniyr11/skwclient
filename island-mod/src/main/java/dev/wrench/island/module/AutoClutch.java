@@ -24,6 +24,8 @@ public final class AutoClutch extends Module {
     private int cooldown;
     private int swappedSlot = -1;
     private int swappedButton = -1;
+    private int previousHotbar = -1;
+    private int temporaryHotbar = -1;
     private boolean pressedAssist;
     private KeyBinding assistKey;
 
@@ -31,6 +33,7 @@ public final class AutoClutch extends Module {
 
     @Override protected void onDisable() {
         restoreSwap();
+        restoreHotbar();
         releaseAssist();
         cooldown = 0;
     }
@@ -48,6 +51,12 @@ public final class AutoClutch extends Module {
 
         if (swappedSlot >= 0) {
             restoreSwap();
+            return;
+        }
+        if (previousHotbar >= 0) {
+            if (player.getInventory().getSelectedSlot() == temporaryHotbar) player.getInventory().setSelectedSlot(previousHotbar);
+            previousHotbar = -1;
+            temporaryHotbar = -1;
             return;
         }
 
@@ -84,6 +93,11 @@ public final class AutoClutch extends Module {
             return;
         }
 
+        if (selected != player.getInventory().getSelectedSlot()) {
+            previousHotbar = player.getInventory().getSelectedSlot();
+            temporaryHotbar = selected;
+            player.getInventory().setSelectedSlot(selected);
+        }
         place(mc, hit);
     }
 
@@ -114,6 +128,15 @@ public final class AutoClutch extends Module {
             mc.player.swingHand(Hand.MAIN_HAND);
             cooldown = 3;
         }
+    }
+
+    private void restoreHotbar() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (previousHotbar >= 0 && mc.player != null && mc.player.getInventory().getSelectedSlot() == temporaryHotbar) {
+            mc.player.getInventory().setSelectedSlot(previousHotbar);
+        }
+        previousHotbar = -1;
+        temporaryHotbar = -1;
     }
 
     private void restoreSwap() {
