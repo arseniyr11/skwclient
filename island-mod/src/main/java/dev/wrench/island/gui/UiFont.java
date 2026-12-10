@@ -123,7 +123,7 @@ public final class UiFont {
     public static void drawMarquee(DrawContext ctx, TextRenderer renderer, String value, int x, int y,
                                    int maxWidth, int color, boolean shadow) {
         if (value == null || value.isEmpty() || maxWidth <= 0) return;
-        String text = english(value);
+        String text = value;
         int width = renderer.getWidth(text);
         if (width <= maxWidth) {
             draw(ctx, renderer, text, x, y, color, shadow);
