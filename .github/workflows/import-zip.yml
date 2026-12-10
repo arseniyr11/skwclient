@@ -15,10 +15,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Extract and replace repository files
+      - name: Extract and validate new client ZIP
         shell: bash
         run: |
           set -euo pipefail
+          test -f incoming/skwclient-new-menu.zip
           mkdir -p /tmp/skwclient-import
           unzip -q incoming/skwclient-new-menu.zip -d /tmp/skwclient-import
 
@@ -26,10 +27,6 @@ jobs:
           if [[ -d "$extracted/skwclient-main/island-mod" ]]; then
             source_dir="$extracted/skwclient-main"
           elif [[ -d "$extracted/island-mod" ]]; then
-            source_dir="$extracted"
-          elif [[ -f "$extracted/build.gradle" ]]; then
-            mkdir -p "$extracted/island-mod"
-            find "$extracted" -mindepth 1 -maxdepth 1 ! -name island-mod -exec mv {} "$extracted/island-mod/" \\;
             source_dir="$extracted"
           else
             build_file="$(find "$extracted" -type f -path '*/island-mod/build.gradle' -print -quit)"
@@ -42,26 +39,39 @@ jobs:
             fi
           fi
 
+          mod="$source_dir/island-mod/src/main"
           test -f "$source_dir/island-mod/build.gradle"
+          test -f "$mod/java/dev/wrench/island/gui/Gfx.java"
+          test -f "$mod/java/dev/wrench/island/gui/PanelScreen.java"
+          test -f "$mod/java/dev/wrench/island/gui/UiFont.java"
+          grep -q 'public static boolean en' "$mod/java/dev/wrench/island/gui/UiFont.java"
+          grep -q 'K_LANG' "$mod/java/dev/wrench/island/gui/PanelScreen.java"
+          font_count="$(find "$mod/resources/assets/wrenchisland/font" -maxdepth 1 -name '*.ttf' | wc -l)"
+          if [[ "$font_count" -lt 10 ]]; then
+            echo "Expected at least 10 bundled TTF fonts, found $font_count"
+            exit 1
+          fi
+
           mkdir -p /tmp/skwclient-preserve/.github/workflows
           if [[ ! -f "$source_dir/.github/workflows/build.yml" ]]; then
             cp .github/workflows/build.yml /tmp/skwclient-preserve/.github/workflows/build.yml
           fi
 
-          rsync -a --delete \\
-            --exclude='/.git/' \\
-            --exclude='/.github/workflows/import-zip.yml' \\
+          rsync -a --delete \
+            --exclude='/.git/' \
+            --exclude='/.github/workflows/import-zip.yml' \
             "$source_dir/" "$GITHUB_WORKSPACE/"
           if [[ -f /tmp/skwclient-preserve/.github/workflows/build.yml ]]; then
             mkdir -p .github/workflows
             cp /tmp/skwclient-preserve/.github/workflows/build.yml .github/workflows/build.yml
           fi
 
+          sed -i 's/^mod_version=.*/mod_version=1.0.2/' island-mod/gradle.properties
           rm -rf incoming
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Replace repository with uploaded client ZIP"
+          git commit -m "Import complete new-menu client ZIP (v1.0.2)"
           git push origin HEAD:main
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -78,7 +88,7 @@ jobs:
       - name: Upload installable mod JAR
         uses: actions/upload-artifact@v4
         with:
-          name: wrench-island-latest
+          name: wrench-island-v1.0.2
           path: |
             island-mod/build/libs/*.jar
             !island-mod/build/libs/*-sources.jar
