@@ -16,12 +16,13 @@ public final class ModuleManager {
     public final Step step = new Step();
     public final AutoTool autoTool = new AutoTool();
     public final FastPlace fastPlace = new FastPlace();
+    public final AutoClutch autoClutch = new AutoClutch();
     public final AntiAfk antiAfk = new AntiAfk();
     public final XRay xray = new XRay();
     public final Freecam freecam = new Freecam();
     public final Arrows arrows = new Arrows();
     public final List<Module> all = List.of(killAura, triggerBot, aimAssist, velocity, sprint, noSlow, safeWalk,
-            step, autoTool, fastPlace, antiAfk, xray, freecam, arrows);
+            step, autoTool, fastPlace, autoClutch, antiAfk, xray, freecam, arrows);
 
     /** Start of every client tick, before vanilla input handling. */
     public void beforeTick(MinecraftClient mc) {
