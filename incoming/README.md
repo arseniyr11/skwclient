@@ -1,0 +1,1 @@
+Upload skwclient-new-menu(3).zip here to replace the repository with the complete new-menu source and start the validated v1.0.2 build. The import workflow also accepts skwclient-new-menu.zip.
