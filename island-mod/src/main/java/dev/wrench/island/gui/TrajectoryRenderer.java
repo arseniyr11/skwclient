@@ -2,7 +2,7 @@ package dev.wrench.island.gui;
 
 import dev.wrench.island.module.Trajectory;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.VertexRendering;
@@ -41,11 +41,11 @@ public final class TrajectoryRenderer {
         int solid = 0xFF000000 | rgb;
 
         if (faceFill && t.side() != null && t.blockShape() != null && t.hitPos() != null) {
-            VertexConsumer quads = vcp.getBuffer(RenderLayer.getDebugQuads());
+            VertexConsumer quads = vcp.getBuffer(RenderLayers.debugQuads());
             fillFace(quads, ms.peek(), cam, t, (0x55 << 24) | rgb);
         }
 
-        VertexConsumer lines = vcp.getBuffer(RenderLayers.LINES);
+        VertexConsumer lines = vcp.getBuffer(RenderLayers.lines());
         MatrixStack.Entry e = ms.peek();
 
         List<Vec3d> path = smooth(t.points());
