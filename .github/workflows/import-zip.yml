@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "incoming/skwclient-new-menu.zip"
+      - "incoming/**"
 permissions:
   contents: write
 jobs:
