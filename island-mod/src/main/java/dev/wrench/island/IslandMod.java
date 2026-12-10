@@ -17,7 +17,7 @@ public final class IslandMod implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("wrench-island");
     public static final ModuleManager MODULES = new ModuleManager();
     /** false = Dynamic Island, true = panel with categories. Kept until the game is closed. */
-    static boolean panelStyle;
+    static boolean panelStyle = true;
     private static boolean pageUpWasDown;
 
     @Override
