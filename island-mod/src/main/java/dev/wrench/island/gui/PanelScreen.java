@@ -2,6 +2,7 @@ package dev.wrench.island.gui;
 
 import dev.wrench.island.IslandMod;
 import dev.wrench.island.module.AimAssist;
+import dev.wrench.island.module.AutoClutch;
 import dev.wrench.island.module.Arrows;
 import dev.wrench.island.module.AntiAfk;
 import dev.wrench.island.module.AutoTool;
@@ -36,8 +37,8 @@ import java.util.List;
  */
 public final class PanelScreen extends Screen {
     private static final int BG = 0xF2101013, SIDE_BG = 0xFF151518, CARD = 0xFF1A1A1E, SEL = 0xFF27272D;
-    private static final int TEXT = 0xFFE8E8EC, DIM = 0xFF8E8E98, ON = 0xFFF2F2F5, OFF = 0xFF3A3A40;
-    private static final int KNOB = 0xFF101013, TRACK = 0xFF33333A, LINE = 0xFF2A2A30;
+    private static final int TEXT = 0xFFE8E8EC, DIM = 0xFFA8B5D1, ON = 0xFFEAF0FF, OFF = 0xFF43506C;
+    private static final int KNOB = 0xFF101013, TRACK = 0xFF38445F, LINE = 0xFF34415A;
     private static final int HEAD_H = 38, PAD = 10, GAP = 8;
     private static final int CARD_HEAD = 20, ROW_BOOL = 15, ROW_NUM = 24, CARD_PAD = 6;
     private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4;
@@ -81,7 +82,7 @@ public final class PanelScreen extends Screen {
 
     private static Cat catOf(Module m) {
         if (m instanceof KillAura || m instanceof TriggerBot || m instanceof AimAssist || m instanceof Velocity) return Cat.COMBAT;
-        if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step) return Cat.MOVE;
+        if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step || m instanceof AutoClutch) return Cat.MOVE;
         if (m instanceof AutoTool || m instanceof FastPlace) return Cat.PLAYER;
         if (m instanceof AntiAfk) return Cat.UTILITY;
         if (m instanceof Arrows || m.name.equalsIgnoreCase("XRay")) return Cat.RENDER;
@@ -97,13 +98,12 @@ public final class PanelScreen extends Screen {
         if (m instanceof NoSlow) return "No Slow";
         if (m instanceof SafeWalk) return "Safe Walk";
         if (m instanceof Step) return "Step";
+        if (m instanceof AutoClutch) return "Auto Clutch";
         if (m instanceof AutoTool) return "Auto Tool";
         if (m instanceof FastPlace) return "Fast Place";
         if (m instanceof AntiAfk) return "Anti AFK";
         if (m instanceof Arrows) return "Projectile Preview";
-        if (m instanceof NoSlow) return "No Slow";
-        if (m instanceof SafeWalk) return "Safe Walk";
-        if (m instanceof Step) return "Step";
+        if (m.name.equalsIgnoreCase("XRay")) return "XRay";
         return m.name;
     }
 
@@ -143,25 +143,25 @@ public final class PanelScreen extends Screen {
         int total = 0; for (int v : heights) total = Math.max(total, v - GAP);
         float maxScroll = Math.max(0, total - viewH); scroll = Math.max(0, Math.min(maxScroll, scroll));
         hits.clear();
-        ctx.fill(0, 0, w, h, 0x70000000);
+        ctx.fill(0, 0, w, h, 0x58050A16);
         Draw.roundRect(ctx, px - 1, py - 1, pw + 2, ph + 2, 13, Draw.argb(0x35, 0xFFFFFF));
-        Draw.roundRect(ctx, px, py, pw, ph, 12, 0xE916171D);
+        Draw.roundRect(ctx, px, py, pw, ph, 12, 0xD9161D2D);
         UiFont.draw(ctx, textRenderer, "WRENCH", px + PAD + 2, py + 9, TEXT, false);
         UiFont.draw(ctx, textRenderer, "CLIENT", px + PAD + 57, py + 9, DIM, false);
 
         String fontText = "FONT  " + UiFont.label();
         int fontW = textRenderer.getWidth(fontText) + 18, fontX = px + pw - fontW - 84;
-        Draw.roundRect(ctx, fontX, py + 7, fontW, 20, 8, 0xFF292B34);
+        Draw.roundRect(ctx, fontX, py + 7, fontW, 20, 8, 0xFF28334D);
         UiFont.draw(ctx, textRenderer, fontText, fontX + 9, py + 13, TEXT, false);
         hits.add(new Hit(fontX, py + 7, fontX + fontW, py + 27, K_FONT, null, null, null));
         String sw = "ISLAND"; int swW = textRenderer.getWidth(sw) + 20, swX = px + pw - swW - 10;
-        Draw.roundRect(ctx, swX, py + 7, swW, 20, 8, 0xFF353844);
+        Draw.roundRect(ctx, swX, py + 7, swW, 20, 8, 0xFF34415F);
         UiFont.draw(ctx, textRenderer, sw, swX + 10, py + 13, TEXT, false);
         hits.add(new Hit(swX, py + 7, swX + swW, py + 27, K_SWITCH, null, null, null));
 
         for (int c = 0; c < 5; c++) {
             int x = px + PAD + c * (colW + GAP);
-            Draw.roundRect(ctx, x, py + HEAD_H, colW, 20, 7, 0xFF252731);
+            Draw.roundRect(ctx, x, py + HEAD_H, colW, 20, 7, 0xFF242D45);
             UiFont.draw(ctx, textRenderer, categories[c].title.toUpperCase(), x + 8, py + HEAD_H + 6, TEXT, false);
             int count = 0; for (Module m : IslandMod.MODULES.all) if (catOf(m) == categories[c]) count++;
             String n = Integer.toString(count);
@@ -174,7 +174,7 @@ public final class PanelScreen extends Screen {
             int x = px + PAD + place.col * (colW + GAP), y = cy0 + place.y - sc;
             if (y + place.h < cy0 || y > cy1) continue;
             Module m = place.module;
-            Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xE921232C);
+            Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xD9232D43);
             UiFont.drawMarquee(ctx, textRenderer, shown(m), x + 9, y + 7, colW - 48, m.isEnabled() ? TEXT : DIM, false);
             toggleSwitch(ctx, x + colW - 29, y + 6, 21, 11, m.isEnabled());
             ctx.fill(x + 8, y + CARD_HEAD - 1, x + colW - 8, y + CARD_HEAD, LINE);
