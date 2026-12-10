@@ -108,6 +108,13 @@ public final class UiFont {
             case "Только при уроне" -> "Only when damaged";
             case "Меч" -> "Sword";
             case "Топор" -> "Axe";
+            case "Свои" -> "Custom";
+            case "Мягкий" -> "Soft";
+            case "Средний" -> "Medium";
+            case "Строгий" -> "Strict";
+            case "Грудь" -> "Chest";
+            case "Голова" -> "Head";
+            case "Ближайшая" -> "Nearest";
             default -> value;
         };
     }
