@@ -37,12 +37,12 @@ public final class PanelScreen extends Screen {
     private static final int BG = 0xF2101013, SIDE_BG = 0xFF151518, CARD = 0xFF1A1A1E, SEL = 0xFF27272D;
     private static final int TEXT = 0xFFE8E8EC, DIM = 0xFF8E8E98, ON = 0xFFF2F2F5, OFF = 0xFF3A3A40;
     private static final int KNOB = 0xFF101013, TRACK = 0xFF33333A, LINE = 0xFF2A2A30;
-    private static final int SIDE_W = 92, HEAD_H = 26, PAD = 8, GAP = 6;
+    private static final int HEAD_H = 38, PAD = 10, GAP = 8;
     private static final int CARD_HEAD = 20, ROW_BOOL = 15, ROW_NUM = 24, CARD_PAD = 6;
     private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4;
 
     private enum Cat {
-        ALL("All"), COMBAT("Combat"), MOVE("Movement"), PLAYER("Player"), RENDER("Visual");
+        COMBAT("Combat"), MOVE("Movement"), RENDER("Visuals"), PLAYER("Player"), UTILITY("Utility");
         final String title;
         Cat(String title) { this.title = title; }
     }
@@ -53,7 +53,7 @@ public final class PanelScreen extends Screen {
 
     private record Place(Module module, int col, int y, int h) {}
 
-    private static Cat lastCat = Cat.ALL;
+    private static Cat lastCat = Cat.COMBAT;
 
     private final List<Hit> hits = new ArrayList<>();
     private Cat cat = lastCat;
@@ -82,11 +82,23 @@ public final class PanelScreen extends Screen {
         if (m instanceof KillAura || m instanceof TriggerBot || m instanceof AimAssist || m instanceof Velocity) return Cat.COMBAT;
         if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step) return Cat.MOVE;
         if (m instanceof AutoTool || m instanceof AntiAfk || m instanceof FastPlace) return Cat.PLAYER;
-        return Cat.RENDER;
+        if (m.name.equalsIgnoreCase("Trajectory") || m.name.equalsIgnoreCase("Arrows") || m.name.equalsIgnoreCase("XRay")) return Cat.RENDER;
+        return Cat.UTILITY;
     }
-
     private static String shown(Module m) {
-        return "XRay".equals(m.name) ? "XRay" : m.name;
+        if (m instanceof KillAura) return "KillAura";
+        if (m instanceof TriggerBot) return "TriggerBot";
+        if (m instanceof AimAssist) return "Aim Assist";
+        if (m instanceof Velocity) return "Velocity";
+        if (m instanceof Freecam) return "Freecam";
+        if (m instanceof Sprint) return "Sprint";
+        if (m instanceof NoSlow) return "No Slow";
+        if (m instanceof SafeWalk) return "Safe Walk";
+        if (m instanceof Step) return "Step";
+        if (m instanceof AutoTool) return "Auto Tool";
+        if (m instanceof FastPlace) return "Fast Place";
+        if (m instanceof AntiAfk) return "Anti AFK";
+        return m.name;
     }
 
     private static int rowH(Setting s) { return s instanceof NumSetting ? ROW_NUM : ROW_BOOL; }
@@ -108,116 +120,86 @@ public final class PanelScreen extends Screen {
         long now = System.nanoTime();
         float dt = lastNs == 0 ? 0.016f : Math.min(0.1f, (now - lastNs) / 1.0e9f);
         lastNs = now;
-
         handleInput(mx, my, dt);
         if (switchRequested) { IslandMod.switchStyle(this.client); return; }
 
-        int w = this.width, h = this.height;
-        int pw = Math.min(560, w - 16), ph = Math.min(300, h - 16);
+        int w = width, h = height;
+        int pw = Math.min(920, w - 24), ph = Math.min(520, h - 24);
         int px = (w - pw) / 2, py = (h - ph) / 2;
-        int cx0 = px + SIDE_W + PAD, cx1 = px + pw - PAD;
-        int cy0 = py + HEAD_H, cy1 = py + ph - PAD;
-        int cols = (cx1 - cx0) >= 330 ? 3 : 2;
-        int colW = (cx1 - cx0 - (cols - 1) * GAP) / cols;
-
-        // masonry layout: each card goes to the shortest column
+        int cols = 5, colW = (pw - PAD * 2 - GAP * 4) / 5;
+        int cy0 = py + HEAD_H + 20, cy1 = py + ph - PAD, viewH = cy1 - cy0;
         List<Place> places = new ArrayList<>();
-        int[] colH = new int[cols];
-        for (Module m : IslandMod.MODULES.all) {
-            if (cat != Cat.ALL && catOf(m) != cat) continue;
-            int c = 0;
-            for (int i = 1; i < cols; i++) if (colH[i] < colH[c]) c = i;
-            int ch = cardH(m);
-            places.add(new Place(m, c, colH[c], ch));
-            colH[c] += ch + GAP;
+        int[] heights = new int[5];
+        Cat[] categories = Cat.values();
+        for (int c = 0; c < 5; c++) for (Module m : IslandMod.MODULES.all) if (catOf(m) == categories[c]) {
+            int ch = cardH(m); places.add(new Place(m, c, heights[c], ch)); heights[c] += ch + GAP;
         }
-        int total = 0;
-        for (int v : colH) total = Math.max(total, v - GAP);
-        int viewH = cy1 - cy0;
-        float maxScroll = Math.max(0, total - viewH);
-        scroll = Math.max(0f, Math.min(maxScroll, scroll));
-
+        int total = 0; for (int v : heights) total = Math.max(total, v - GAP);
+        float maxScroll = Math.max(0, total - viewH); scroll = Math.max(0, Math.min(maxScroll, scroll));
         hits.clear();
         ctx.fill(0, 0, w, h, 0x70000000);
-        Draw.roundRect(ctx, px - 1, py - 1, pw + 2, ph + 2, 11, Draw.argb(0x30, 0xFFFFFF));
-        Draw.roundRect(ctx, px, py, pw, ph, 10, BG);
+        Draw.roundRect(ctx, px - 1, py - 1, pw + 2, ph + 2, 13, Draw.argb(0x35, 0xFFFFFF));
+        Draw.roundRect(ctx, px, py, pw, ph, 12, 0xE916171D);
+        UiFont.draw(ctx, textRenderer, "WRENCH", px + PAD + 2, py + 9, TEXT, false);
+        UiFont.draw(ctx, textRenderer, "CLIENT", px + PAD + 57, py + 9, DIM, false);
 
-        // sidebar
-        Draw.roundRect(ctx, px + 4, py + 4, SIDE_W - 4, ph - 8, 8, SIDE_BG);
-        UiFont.draw(ctx, this.textRenderer, "Wrench", px + 14, py + 11, TEXT, false);
-        UiFont.draw(ctx, this.textRenderer, "Categories", px + 14, py + 28, DIM, false);
-        Cat[] cats = Cat.values();
-        for (int i = 0; i < cats.length; i++) {
-            Cat c = cats[i];
-            int ry = py + 41 + i * 18;
-            if (c == cat) Draw.roundRect(ctx, px + 8, ry - 2, SIDE_W - 12, 16, 6, SEL);
-            UiFont.draw(ctx, this.textRenderer, c.title, px + 15, ry + 2, c == cat ? TEXT : DIM, false);
-            int n = 0;
-            for (Module m : IslandMod.MODULES.all) if (c == Cat.ALL || catOf(m) == c) n++;
-            String ns = Integer.toString(n);
-            UiFont.draw(ctx, this.textRenderer, ns, px + SIDE_W - 12 - this.textRenderer.getWidth(ns), ry + 2, DIM, false);
-            hits.add(new Hit(px + 8, ry - 2, px + SIDE_W - 4, ry + 14, K_CAT, null, null, c));
+        String fontText = "FONT  " + UiFont.label();
+        int fontW = textRenderer.getWidth(fontText) + 18, fontX = px + pw - fontW - 84;
+        Draw.roundRect(ctx, fontX, py + 7, fontW, 20, 8, 0xFF292B34);
+        UiFont.draw(ctx, textRenderer, fontText, fontX + 9, py + 13, TEXT, false);
+        hits.add(new Hit(fontX, py + 7, fontX + fontW, py + 27, K_FONT, null, null, null));
+        String sw = "ISLAND"; int swW = textRenderer.getWidth(sw) + 20, swX = px + pw - swW - 10;
+        Draw.roundRect(ctx, swX, py + 7, swW, 20, 8, 0xFF353844);
+        UiFont.draw(ctx, textRenderer, sw, swX + 10, py + 13, TEXT, false);
+        hits.add(new Hit(swX, py + 7, swX + swW, py + 27, K_SWITCH, null, null, null));
+
+        for (int c = 0; c < 5; c++) {
+            int x = px + PAD + c * (colW + GAP);
+            Draw.roundRect(ctx, x, py + HEAD_H, colW, 20, 7, 0xFF252731);
+            UiFont.draw(ctx, textRenderer, categories[c].title.toUpperCase(), x + 8, py + HEAD_H + 6, TEXT, false);
+            int count = 0; for (Module m : IslandMod.MODULES.all) if (catOf(m) == categories[c]) count++;
+            String n = Integer.toString(count);
+            UiFont.draw(ctx, textRenderer, n, x + colW - 8 - textRenderer.getWidth(n), py + HEAD_H + 6, DIM, false);
         }
-        UiFont.draw(ctx, this.textRenderer, "Tab - Island", px + 14, py + ph - 18, DIM, false);
-        String fontText = "Font: " + UiFont.label();
-        UiFont.draw(ctx, this.textRenderer, fontText, px + 14, py + ph - 37, DIM, false);
-        hits.add(new Hit(px + 8, py + ph - 42, px + SIDE_W - 4, py + ph - 24, K_FONT, null, null, null));
 
-        // header
-        UiFont.draw(ctx, this.textRenderer, cat.title, cx0, py + 10, TEXT, false);
-        String sw = "Island";
-        int swW = this.textRenderer.getWidth(sw) + 14, swX = cx1 - swW, swY = py + 6;
-        Draw.roundRect(ctx, swX, swY, swW, 14, 7, SEL);
-        UiFont.draw(ctx, this.textRenderer, sw, swX + 7, swY + 3, TEXT, false);
-        hits.add(new Hit(swX, swY, swX + swW, swY + 14, K_SWITCH, null, null, null));
-
-        // cards
-        ctx.enableScissor(cx0, cy0, cx1, cy1);
+        ctx.enableScissor(px + PAD, cy0, px + pw - PAD, cy1);
         int sc = Math.round(scroll);
-        for (Place p : places) {
-            int x = cx0 + p.col * (colW + GAP);
-            int y = cy0 + p.y - sc;
-            if (y + p.h < cy0 || y > cy1) continue;
-            Module m = p.module;
-            Draw.roundRect(ctx, x, y, colW, p.h, 6, CARD);
-            UiFont.drawMarquee(ctx, this.textRenderer, shown(m), x + 7, y + 6, colW - 44, m.isEnabled() ? TEXT : DIM, false);
-            toggleSwitch(ctx, x + colW - 28, y + 5, 22, 11, m.isEnabled());
-            ctx.fill(x + 6, y + CARD_HEAD - 1, x + colW - 6, y + CARD_HEAD, LINE);
+        for (Place place : places) {
+            int x = px + PAD + place.col * (colW + GAP), y = cy0 + place.y - sc;
+            if (y + place.h < cy0 || y > cy1) continue;
+            Module m = place.module;
+            Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xE921232C);
+            UiFont.drawMarquee(ctx, textRenderer, shown(m), x + 9, y + 7, colW - 48, m.isEnabled() ? TEXT : DIM, false);
+            toggleSwitch(ctx, x + colW - 29, y + 6, 21, 11, m.isEnabled());
+            ctx.fill(x + 8, y + CARD_HEAD - 1, x + colW - 8, y + CARD_HEAD, LINE);
             addHit(x, y, x + colW, y + CARD_HEAD, cy0, cy1, K_MODULE, m, null);
-
             int ry = y + CARD_HEAD + 3;
-            for (Setting s : m.settings) {
-                int rh = rowH(s);
-                int sx0 = x + 7, sx1 = x + colW - 7;
-                if (s instanceof BoolSetting b) {
-                    UiFont.drawMarquee(ctx, this.textRenderer, UiFont.english(s.name), sx0, ry + 3, colW - 40, b.get() ? TEXT : DIM, false);
-                    toggleSwitch(ctx, sx1 - 20, ry + 2, 20, 10, b.get());
-                } else if (s instanceof ModeSetting ms) {
-                    String v = ms.display();
-                    int vw = this.textRenderer.getWidth(v);
-                    UiFont.drawMarquee(ctx, this.textRenderer, UiFont.english(s.name), sx0, ry + 3, colW - 24 - vw, DIM, false);
-                    UiFont.draw(ctx, this.textRenderer, v, sx1 - vw, ry + 3, TEXT, false);
-                } else if (s instanceof NumSetting n) {
-                    String v = n.display();
-                    int vw = this.textRenderer.getWidth(v);
-                    UiFont.drawMarquee(ctx, this.textRenderer, UiFont.english(s.name), sx0, ry + 1, colW - 24 - vw, DIM, false);
-                    UiFont.draw(ctx, this.textRenderer, v, sx1 - vw, ry + 1, TEXT, false);
-                    int ty = ry + 14;
-                    int fill = Math.round((sx1 - sx0) * (float) n.fraction());
-                    ctx.fill(sx0, ty, sx1, ty + 3, TRACK);
-                    ctx.fill(sx0, ty, sx0 + fill, ty + 3, ON);
+            for (Setting setting : m.settings) {
+                int rh = rowH(setting), sx0 = x + 8, sx1 = x + colW - 8;
+                String label = UiFont.english(setting.name);
+                if (setting instanceof BoolSetting bs) {
+                    UiFont.drawMarquee(ctx, textRenderer, label, sx0, ry + 3, colW - 39, bs.get() ? TEXT : DIM, false);
+                    toggleSwitch(ctx, sx1 - 20, ry + 2, 20, 10, bs.get());
+                } else if (setting instanceof ModeSetting ms) {
+                    String value = UiFont.english(ms.display()); int vw = textRenderer.getWidth(value);
+                    UiFont.drawMarquee(ctx, textRenderer, label, sx0, ry + 3, colW - 24 - vw, DIM, false);
+                    UiFont.draw(ctx, textRenderer, value, sx1 - vw, ry + 3, TEXT, false);
+                } else if (setting instanceof NumSetting ns) {
+                    String value = ns.display(); int vw = textRenderer.getWidth(value);
+                    UiFont.drawMarquee(ctx, textRenderer, label, sx0, ry + 1, colW - 24 - vw, DIM, false);
+                    UiFont.draw(ctx, textRenderer, value, sx1 - vw, ry + 1, TEXT, false);
+                    int ty = ry + 14, fill = Math.round((sx1 - sx0) * (float) ns.fraction());
+                    ctx.fill(sx0, ty, sx1, ty + 3, TRACK); ctx.fill(sx0, ty, sx0 + fill, ty + 3, ON);
                     Draw.circle(ctx, sx0 + fill, ty + 1.5f, 3.5f, ON);
                 }
-                addHit(sx0, ry - 1, sx1, ry + rh - 1, cy0, cy1, K_SETTING, m, s);
+                addHit(sx0, ry - 1, sx1, ry + rh - 1, cy0, cy1, K_SETTING, m, setting);
                 ry += rh;
             }
         }
         ctx.disableScissor();
-
         if (maxScroll > 0) {
-            int trackH = viewH;
-            int barH = Math.max(14, Math.round(trackH * (viewH / (float) total)));
-            int barY = cy0 + Math.round((trackH - barH) * (scroll / maxScroll));
+            int barH = Math.max(18, Math.round(viewH * (viewH / (float) total)));
+            int barY = cy0 + Math.round((viewH - barH) * (scroll / maxScroll));
             ctx.fill(px + pw - 5, barY, px + pw - 3, barY + barH, Draw.argb(0x70, 0xFFFFFF));
         }
     }
