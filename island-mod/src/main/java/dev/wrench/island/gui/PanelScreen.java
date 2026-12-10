@@ -151,21 +151,24 @@ public final class PanelScreen extends Screen {
             Cat c = cats[i];
             int ry = py + 41 + i * 18;
             if (c == cat) Draw.roundRect(ctx, px + 8, ry - 2, SIDE_W - 12, 16, 6, SEL);
-            ctx.drawText(this.textRenderer, c.title, px + 15, ry + 2, c == cat ? TEXT : DIM, false);
+            UiFont.draw(ctx, this.textRenderer, c.title, px + 15, ry + 2, c == cat ? TEXT : DIM, false);
             int n = 0;
             for (Module m : IslandMod.MODULES.all) if (c == Cat.ALL || catOf(m) == c) n++;
             String ns = Integer.toString(n);
-            ctx.drawText(this.textRenderer, ns, px + SIDE_W - 12 - this.textRenderer.getWidth(ns), ry + 2, DIM, false);
+            UiFont.draw(ctx, this.textRenderer, ns, px + SIDE_W - 12 - this.textRenderer.getWidth(ns), ry + 2, DIM, false);
             hits.add(new Hit(px + 8, ry - 2, px + SIDE_W - 4, ry + 14, K_CAT, null, null, c));
         }
-        ctx.drawText(this.textRenderer, "Tab - остров", px + 14, py + ph - 18, DIM, false);
+        UiFont.draw(ctx, this.textRenderer, "Tab - остров", px + 14, py + ph - 18, DIM, false);
+        String fontText = "Font: " + UiFont.label();
+        UiFont.draw(ctx, this.textRenderer, fontText, px + 14, py + ph - 37, DIM, false);
+        hits.add(new Hit(px + 8, py + ph - 42, px + SIDE_W - 4, py + ph - 24, K_FONT, null, null, null));
 
         // header
-        ctx.drawText(this.textRenderer, cat.title, cx0, py + 10, TEXT, false);
+        UiFont.draw(ctx, this.textRenderer, cat.title, cx0, py + 10, TEXT, false);
         String sw = "Остров";
         int swW = this.textRenderer.getWidth(sw) + 14, swX = cx1 - swW, swY = py + 6;
         Draw.roundRect(ctx, swX, swY, swW, 14, 7, SEL);
-        ctx.drawText(this.textRenderer, sw, swX + 7, swY + 3, TEXT, false);
+        UiFont.draw(ctx, this.textRenderer, sw, swX + 7, swY + 3, TEXT, false);
         hits.add(new Hit(swX, swY, swX + swW, swY + 14, K_SWITCH, null, null, null));
 
         // cards
@@ -178,7 +181,7 @@ public final class PanelScreen extends Screen {
             Module m = p.module;
             Draw.roundRect(ctx, x, y, colW, p.h, 6, CARD);
             String title = this.textRenderer.trimToWidth(shown(m), colW - 44);
-            ctx.drawText(this.textRenderer, title, x + 7, y + 6, m.isEnabled() ? TEXT : DIM, false);
+            UiFont.draw(ctx, this.textRenderer, title, x + 7, y + 6, m.isEnabled() ? TEXT : DIM, false);
             toggleSwitch(ctx, x + colW - 28, y + 5, 22, 11, m.isEnabled());
             ctx.fill(x + 6, y + CARD_HEAD - 1, x + colW - 6, y + CARD_HEAD, LINE);
             addHit(x, y, x + colW, y + CARD_HEAD, cy0, cy1, K_MODULE, m, null);
@@ -188,18 +191,18 @@ public final class PanelScreen extends Screen {
                 int rh = rowH(s);
                 int sx0 = x + 7, sx1 = x + colW - 7;
                 if (s instanceof BoolSetting b) {
-                    ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 40), sx0, ry + 3, b.get() ? TEXT : DIM, false);
+                    UiFont.draw(ctx, this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 40), sx0, ry + 3, b.get() ? TEXT : DIM, false);
                     toggleSwitch(ctx, sx1 - 20, ry + 2, 20, 10, b.get());
                 } else if (s instanceof ModeSetting ms) {
                     String v = ms.display();
                     int vw = this.textRenderer.getWidth(v);
-                    ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 24 - vw), sx0, ry + 3, DIM, false);
-                    ctx.drawText(this.textRenderer, v, sx1 - vw, ry + 3, TEXT, false);
+                    UiFont.draw(ctx, this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 24 - vw), sx0, ry + 3, DIM, false);
+                    UiFont.draw(ctx, this.textRenderer, v, sx1 - vw, ry + 3, TEXT, false);
                 } else if (s instanceof NumSetting n) {
                     String v = n.display();
                     int vw = this.textRenderer.getWidth(v);
-                    ctx.drawText(this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 24 - vw), sx0, ry + 1, DIM, false);
-                    ctx.drawText(this.textRenderer, v, sx1 - vw, ry + 1, TEXT, false);
+                    UiFont.draw(ctx, this.textRenderer, this.textRenderer.trimToWidth(s.name, colW - 24 - vw), sx0, ry + 1, DIM, false);
+                    UiFont.draw(ctx, this.textRenderer, v, sx1 - vw, ry + 1, TEXT, false);
                     int ty = ry + 14;
                     int fill = Math.round((sx1 - sx0) * (float) n.fraction());
                     ctx.fill(sx0, ty, sx1, ty + 3, TRACK);
