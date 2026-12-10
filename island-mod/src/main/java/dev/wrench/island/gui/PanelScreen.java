@@ -36,11 +36,11 @@ import java.util.List;
  * Mouse buttons are polled through GLFW, same as IslandScreen, so no Screen mouse-event signatures are used.
  */
 public final class PanelScreen extends Screen {
-    private static final int BG = 0xF2101013, SIDE_BG = 0xFF151518, CARD = 0xFF1A1A1E, SEL = 0xFF27272D;
-    private static final int TEXT = 0xFFE8E8EC, DIM = 0xFFA8B5D1, ON = 0xFFEAF0FF, OFF = 0xFF43506C;
-    private static final int KNOB = 0xFF101013, TRACK = 0xFF38445F, LINE = 0xFF34415A;
-    private static final int HEAD_H = 38, PAD = 10, GAP = 8;
-    private static final int CARD_HEAD = 20, ROW_BOOL = 15, ROW_NUM = 24, CARD_PAD = 6;
+    private static final int BG = 0xE90B0D12, SIDE_BG = 0xFF11141B, CARD = 0xE91A1D26, SEL = 0xFF252A35;
+    private static final int TEXT = 0xFFF0F1F5, DIM = 0xFFB2B7C3, ON = 0xFFE7E9EF, OFF = 0xFF4A505D;
+    private static final int KNOB = 0xFF17191F, TRACK = 0xFF343945, LINE = 0xFF303541;
+    private static final int HEAD_H = 34, PAD = 8, GAP = 7;
+    private static final int CARD_HEAD = 18, ROW_BOOL = 14, ROW_NUM = 22, CARD_PAD = 5;
     private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4;
 
     private enum Cat {
@@ -130,7 +130,7 @@ public final class PanelScreen extends Screen {
         if (switchRequested) { IslandMod.switchStyle(this.client); return; }
 
         int w = width, h = height;
-        int pw = Math.min(920, w - 24), ph = Math.min(520, h - 24);
+        int pw = Math.min(840, Math.round(w * 0.84f)), ph = Math.min(440, Math.round(h * 0.80f));
         int px = (w - pw) / 2, py = (h - ph) / 2;
         int cols = 5, colW = (pw - PAD * 2 - GAP * 4) / 5;
         int cy0 = py + HEAD_H + 20, cy1 = py + ph - PAD, viewH = cy1 - cy0;
@@ -145,23 +145,23 @@ public final class PanelScreen extends Screen {
         hits.clear();
         ctx.fill(0, 0, w, h, 0x58050A16);
         Draw.roundRect(ctx, px - 1, py - 1, pw + 2, ph + 2, 13, Draw.argb(0x35, 0xFFFFFF));
-        Draw.roundRect(ctx, px, py, pw, ph, 12, 0xD9161D2D);
+        Draw.roundRect(ctx, px, py, pw, ph, 12, 0xE9111319);
         UiFont.draw(ctx, textRenderer, "WRENCH", px + PAD + 2, py + 9, TEXT, false);
         UiFont.draw(ctx, textRenderer, "CLIENT", px + PAD + 57, py + 9, DIM, false);
 
         String fontText = "FONT  " + UiFont.label();
         int fontW = textRenderer.getWidth(fontText) + 18, fontX = px + pw - fontW - 84;
-        Draw.roundRect(ctx, fontX, py + 7, fontW, 20, 8, 0xFF28334D);
+        Draw.roundRect(ctx, fontX, py + 7, fontW, 20, 8, 0xFF242A35);
         UiFont.draw(ctx, textRenderer, fontText, fontX + 9, py + 13, TEXT, false);
         hits.add(new Hit(fontX, py + 7, fontX + fontW, py + 27, K_FONT, null, null, null));
         String sw = "ISLAND"; int swW = textRenderer.getWidth(sw) + 20, swX = px + pw - swW - 10;
-        Draw.roundRect(ctx, swX, py + 7, swW, 20, 8, 0xFF34415F);
+        Draw.roundRect(ctx, swX, py + 7, swW, 20, 8, 0xFF303744);
         UiFont.draw(ctx, textRenderer, sw, swX + 10, py + 13, TEXT, false);
         hits.add(new Hit(swX, py + 7, swX + swW, py + 27, K_SWITCH, null, null, null));
 
         for (int c = 0; c < 5; c++) {
             int x = px + PAD + c * (colW + GAP);
-            Draw.roundRect(ctx, x, py + HEAD_H, colW, 20, 7, 0xFF242D45);
+            Draw.roundRect(ctx, x, py + HEAD_H, colW, 20, 7, 0xFF20242D);
             UiFont.draw(ctx, textRenderer, categories[c].title.toUpperCase(), x + 8, py + HEAD_H + 6, TEXT, false);
             int count = 0; for (Module m : IslandMod.MODULES.all) if (catOf(m) == categories[c]) count++;
             String n = Integer.toString(count);
@@ -174,7 +174,7 @@ public final class PanelScreen extends Screen {
             int x = px + PAD + place.col * (colW + GAP), y = cy0 + place.y - sc;
             if (y + place.h < cy0 || y > cy1) continue;
             Module m = place.module;
-            Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xD9232D43);
+            Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xE91B202A);
             UiFont.drawMarquee(ctx, textRenderer, shown(m), x + 9, y + 7, colW - 48, m.isEnabled() ? TEXT : DIM, false);
             toggleSwitch(ctx, x + colW - 29, y + 6, 21, 11, m.isEnabled());
             ctx.fill(x + 8, y + CARD_HEAD - 1, x + colW - 8, y + CARD_HEAD, LINE);
@@ -182,12 +182,12 @@ public final class PanelScreen extends Screen {
             int ry = y + CARD_HEAD + 3;
             for (Setting setting : m.settings) {
                 int rh = rowH(setting), sx0 = x + 8, sx1 = x + colW - 8;
-                String label = UiFont.english(setting.name);
+                String label = setting.name;
                 if (setting instanceof BoolSetting bs) {
                     UiFont.drawMarquee(ctx, textRenderer, label, sx0, ry + 3, colW - 39, bs.get() ? TEXT : DIM, false);
                     toggleSwitch(ctx, sx1 - 20, ry + 2, 20, 10, bs.get());
                 } else if (setting instanceof ModeSetting ms) {
-                    String value = UiFont.english(ms.display()); int vw = textRenderer.getWidth(value);
+                    String value = ms.display(); int vw = textRenderer.getWidth(value);
                     UiFont.drawMarquee(ctx, textRenderer, label, sx0, ry + 3, colW - 24 - vw, DIM, false);
                     UiFont.draw(ctx, textRenderer, value, sx1 - vw, ry + 3, TEXT, false);
                 } else if (setting instanceof NumSetting ns) {
