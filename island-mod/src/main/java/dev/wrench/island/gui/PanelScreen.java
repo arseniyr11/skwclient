@@ -203,7 +203,7 @@ public final class PanelScreen extends Screen {
         Gfx.disc(c,cx,cy,r,Gfx.c(255,0xFFFFFF));
     }
     private void drawCard(DrawContext c,Card card,int x,int y,float dt,int th){
-        Module m=card.module;float t=anim(m,m.isEnabled(),dt);int headH=s(HEAD),padX=s(PADX);
+        Module m=card.module;float t=anim(m,m.isEnabled(),dt);int headH=s(HEAD),padX=s(PAD);
         boolean headHover=mx>=x&&mx<x+colW&&my>=Math.max(y,viewTop)&&my<Math.min(y+headH,viewBottom);
         int fill=Gfx.lerp(0xE91A1F2B,0xF0263448,t);
         Gfx.rr(c,x,y,colW,card.h,s(14),fill);
@@ -215,7 +215,7 @@ public final class PanelScreen extends Screen {
         Gfx.disc(c,textRight+questionW/2f,cy,s(9),Gfx.c(mx>=textRight-s(9)&&mx<=textRight+s(25)&&my>=y&&my<=y+headH?92:58,0xA8B9D5));
         text(c,"?",textRight+questionW/2f,cy,0xFFF4F7FF);
         toggle(c,x+colW-s(44),y+s(8),s(30),s(16),t);
-        hits.add(new Hit(textRight-s(8),y,textRight+questionW+s(8),y+headH,K_HELP,m,null,0));
+        hits.add(new Hit(Math.round(textRight-s(8)),y,Math.round(textRight+questionW+s(8)),y+headH,K_HELP,m,null,0));
         hits.add(new Hit(x,y,x+colW,y+headH,K_MODULE,m,null,0));
         Gfx.fill(c,x+padX,y+headH,x+colW-padX,y+headH+s(1),Gfx.c(25,0xFFFFFF));
         for(Row row:card.rows){
