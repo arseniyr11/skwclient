@@ -136,17 +136,17 @@ public final class IslandScreen extends Screen {
                 int cx0 = x0 + PAD + (i % cols) * (colW + GAP);
                 int cy0 = y0 + 10 + (i / cols) * ROW_H;
                 Draw.roundRect(ctx, cx0, cy0, colW, CELL_H, 6, 0xFF000000 | CELL);
-                ctx.drawText(this.textRenderer, s.name, cx0 + 6, cy0 + (s instanceof NumSetting ? 3 : 6), 0xFFEBEBF5, false);
+                UiFont.draw(ctx, this.textRenderer, s.name, cx0 + 6, cy0 + (s instanceof NumSetting ? 3 : 6), 0xFFEBEBF5, false);
                 if (s instanceof BoolSetting b) {
                     int sx = cx0 + colW - 32, sy = cy0 + 3;
                     Draw.roundRect(ctx, sx, sy, 26, 14, 7, 0xFF000000 | (b.get() ? ACCENT : TRACK));
                     Draw.circle(ctx, b.get() ? sx + 19 : sx + 7, sy + 7, 5f, 0xFFFFFFFF);
                 } else if (s instanceof ModeSetting ms) {
                     String v = ms.display();
-                    ctx.drawText(this.textRenderer, v, cx0 + colW - 6 - this.textRenderer.getWidth(v), cy0 + 6, 0xFF30D158, false);
+                    UiFont.draw(ctx, this.textRenderer, v, cx0 + colW - 6 - this.textRenderer.getWidth(v), cy0 + 6, 0xFF30D158, false);
                 } else if (s instanceof NumSetting n) {
                     String v = n.display();
-                    ctx.drawText(this.textRenderer, v, cx0 + colW - 6 - this.textRenderer.getWidth(v), cy0 + 3, 0xFFFFFFFF, false);
+                    UiFont.draw(ctx, this.textRenderer, v, cx0 + colW - 6 - this.textRenderer.getWidth(v), cy0 + 3, 0xFFFFFFFF, false);
                     int tx0 = cx0 + 6, tx1 = cx0 + colW - 6, ty = cy0 + CELL_H - 5;
                     ctx.fill(tx0, ty, tx1, ty + 2, 0xFF000000 | TRACK);
                     ctx.fill(tx0, ty, tx0 + Math.round((tx1 - tx0) * (float) n.fraction()), ty + 2, 0xFF000000 | ACCENT);
@@ -168,7 +168,7 @@ public final class IslandScreen extends Screen {
             Draw.roundRect(ctx, cx0, chipY, chipW, CHIP_H, 11, 0xFF000000 | (m.isEnabled() ? ACCENT : GRAY));
             String label = this.textRenderer.trimToWidth(displayName(m), chipW - 8);
             int tw = this.textRenderer.getWidth(label);
-            ctx.drawText(this.textRenderer, label, cx0 + (chipW - tw) / 2, chipY + 7, m.isEnabled() ? 0xFFFFFFFF : 0xFFC7C7CC, false);
+            UiFont.draw(ctx, this.textRenderer, label, cx0 + (chipW - tw) / 2, chipY + 7, m.isEnabled() ? 0xFFFFFFFF : 0xFFC7C7CC, false);
             hits.add(new Hit(cx0, chipY, cx0 + chipW, chipY + CHIP_H, m, null));
         }
 
