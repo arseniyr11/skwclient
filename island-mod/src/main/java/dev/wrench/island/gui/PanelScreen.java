@@ -206,7 +206,7 @@ public final class PanelScreen extends Screen {
         boolean headHover=mx>=x&&mx<x+colW&&my>=Math.max(y,viewTop)&&my<Math.min(y+headH,viewBottom);
         int fill=Gfx.lerp(0xE91A1F2B,0xF0263448,t);
         Gfx.rr(c,x,y,colW,card.h,s(14),fill);
-        Gfx.ring(c,x,y,colW,card.h,s(14),th,Gfx.lerp(0x221FFFFFF,0x668CBFFF,t));
+        Gfx.ring(c,x,y,colW,card.h,s(14),th,Gfx.lerp(0x22FFFFFF,0x668CBFFF,t));
         int cy=y+headH/2;
         String name=shown(m);float questionW=s(32),textRight=x+colW-padX-questionW-s(30);
         List<String> title=UiFont.wrap(tr,fi,name,Math.max(40,(textRight-(x+padX))/U),1);
