@@ -1,5 +1,0 @@
-Bundled fonts (all with Latin + Cyrillic):
-Inter, Manrope, Golos Text, Onest, Montserrat, Nunito, Rubik, Comfortaa, Exo 2, JetBrains Mono - SIL Open Font License 1.1
-Roboto - Apache License 2.0
-Ubuntu - Ubuntu Font Licence 1.0
-Sources: Google Fonts.
