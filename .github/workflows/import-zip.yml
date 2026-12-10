@@ -1,5 +1,6 @@
 name: Import client ZIP and build
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
