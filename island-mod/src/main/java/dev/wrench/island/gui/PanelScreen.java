@@ -41,7 +41,7 @@ public final class PanelScreen extends Screen {
     private static final int KNOB = 0xFF17191F, TRACK = 0xFF343945, LINE = 0xFF303541;
     private static final int HEAD_H = 34, PAD = 8, GAP = 7;
     private static final int CARD_HEAD = 18, ROW_BOOL = 14, ROW_NUM = 22, CARD_PAD = 5;
-    private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4;
+    private static final int K_MODULE = 0, K_SETTING = 1, K_CAT = 2, K_SWITCH = 3, K_FONT = 4, K_HELP = 5;
 
     private enum Cat {
         COMBAT("Combat"), MOVE("Movement"), RENDER("Visuals"), PLAYER("Player"), UTILITY("Utility");
@@ -65,6 +65,9 @@ public final class PanelScreen extends Screen {
     private NumSetting dragging;
     private int dragX0, dragX1;
     private boolean switchRequested;
+    private float openProgress;
+    private float helpAlpha;
+    private Module helpTarget;
 
     public PanelScreen() {
         super(Text.empty());
@@ -131,7 +134,9 @@ public final class PanelScreen extends Screen {
 
         int w = width, h = height;
         int pw = Math.min(840, Math.round(w * 0.84f)), ph = Math.min(440, Math.round(h * 0.80f));
-        int px = (w - pw) / 2, py = (h - ph) / 2;
+        openProgress = Math.min(1f, openProgress + dt * 3.8f);
+        float easedOpen = 1f - (float)Math.pow(1f - openProgress, 3);
+        int px = (w - pw) / 2, py = (h - ph) / 2 + Math.round((1f - easedOpen) * 18f);
         int cols = 5, colW = (pw - PAD * 2 - GAP * 4) / 5;
         int cy0 = py + HEAD_H + 20, cy1 = py + ph - PAD, viewH = cy1 - cy0;
         List<Place> places = new ArrayList<>();
@@ -175,8 +180,11 @@ public final class PanelScreen extends Screen {
             if (y + place.h < cy0 || y > cy1) continue;
             Module m = place.module;
             Draw.roundRect(ctx, x, y, colW, place.h, 9, 0xE91B202A);
-            UiFont.drawMarquee(ctx, textRenderer, shown(m), x + 9, y + 7, colW - 48, m.isEnabled() ? TEXT : DIM, false);
-            toggleSwitch(ctx, x + colW - 29, y + 6, 21, 11, m.isEnabled());
+            UiFont.drawMarquee(ctx, textRenderer, shown(m), x + 9, y + 7, colW - 67, m.isEnabled() ? TEXT : DIM, false);
+            Draw.circle(ctx, x + colW - 43, y + 11.5f, 6f, 0xFF596274);
+            UiFont.draw(ctx, textRenderer, "?", x + colW - 45, y + 6, 0xFFF4F5F8, false);
+            hits.add(new Hit(x + colW - 51, y + 1, x + colW - 35, y + CARD_HEAD - 1, K_HELP, m, null, null));
+            toggleSwitch(ctx, x + colW - 27, y + 6, 21, 11, m.isEnabled());
             ctx.fill(x + 8, y + CARD_HEAD - 1, x + colW - 8, y + CARD_HEAD, LINE);
             addHit(x, y, x + colW, y + CARD_HEAD, cy0, cy1, K_MODULE, m, null);
             int ry = y + CARD_HEAD + 3;
@@ -203,11 +211,60 @@ public final class PanelScreen extends Screen {
             }
         }
         ctx.disableScissor();
+        drawHelpTooltip(ctx, mx, my, dt);
         if (maxScroll > 0) {
             int barH = Math.max(18, Math.round(viewH * (viewH / (float) total)));
             int barY = cy0 + Math.round((viewH - barH) * (scroll / maxScroll));
             ctx.fill(px + pw - 5, barY, px + pw - 3, barY + barH, Draw.argb(0x70, 0xFFFFFF));
         }
+    }
+
+
+    private static String helpText(Module m) {
+        if (m instanceof KillAura) return "Автоматически выбирает подходящую цель и атакует её. / Чит-функция: да — автоматизация боя.";
+        if (m instanceof TriggerBot) return "Атакует цель, когда прицел наведен на неё. / Чит-функция: да — автоматизация атаки.";
+        if (m instanceof AimAssist) return "Помогает наводить прицел на выбранную цель. / Чит-функция: да — преимущество в бою.";
+        if (m instanceof Velocity) return "Настраивает реакцию на получаемое отбрасывание. / Чит-функция: да — меняет механику боя.";
+        if (m instanceof Freecam) return "Позволяет осматривать мир отдельно от персонажа. / Чит-функция: да — даёт дополнительный обзор.";
+        if (m instanceof Sprint) return "Автоматически поддерживает бег при заданных условиях. / Чит-функция: зависит от правил сервера.";
+        if (m instanceof NoSlow) return "Уменьшает замедление от некоторых действий. / Чит-функция: да — меняет стандартное поведение.";
+        if (m instanceof SafeWalk) return "Помогает не сойти с края блока при движении. / Чит-функция: зависит от правил сервера.";
+        if (m instanceof Step) return "Изменяет высоту шага при перемещении. / Чит-функция: да — меняет механику движения.";
+        if (m instanceof AutoClutch) return "Пытается выбрать блок и поставить его при падении. / Чит-функция: да — автоматизирует действие игрока.";
+        if (m instanceof AutoTool) return "Выбирает подходящий инструмент для блока или существа. / Чит-функция: зависит от правил сервера.";
+        if (m instanceof FastPlace) return "Ускоряет использование предметов там, где это разрешено игрой. / Чит-функция: зависит от сервера.";
+        if (m instanceof AntiAfk) return "Выполняет заданные действия, чтобы персонаж не считался бездействующим. / Чит-функция: автоматизация, проверь правила сервера.";
+        if (m instanceof Arrows) return "Показывает направление и прогноз полёта снарядов. / Чит-функция: визуальное преимущество.";
+        if (m.name.equalsIgnoreCase("XRay")) return "Подсвечивает выбранные блоки сквозь другие блоки. / Чит-функция: да — скрытая информация о мире.";
+        return "Описание этой функции ещё не добавлено. / Статус: уточняется.";
+    }
+
+    private void drawHelpTooltip(DrawContext ctx, int mx, int my, float dt) {
+        Module hovered = null;
+        for (Hit h : hits) if (h.kind == K_HELP && h.in(mx, my)) { hovered = h.module; break; }
+        if (hovered != helpTarget) {
+            helpTarget = hovered;
+            if (hovered != null) helpAlpha = 0f;
+        }
+        float target = hovered == null ? 0f : 1f;
+        helpAlpha += (target - helpAlpha) * Math.min(1f, dt * 10f);
+        if (helpAlpha < 0.02f || helpTarget == null) return;
+
+        String[] parts = helpText(helpTarget).split(" / ", 2);
+        int tw = 208, th = 62;
+        int tx = Math.min(width - tw - 8, mx + 14);
+        int ty = Math.min(height - th - 8, my + 14);
+        int alpha = Math.round(238 * helpAlpha);
+        int panel = (alpha << 24) | 0x10141D;
+        int edge = (Math.round(115 * helpAlpha) << 24) | 0x8293B3;
+        Draw.roundRect(ctx, tx, ty, tw, th, 8, edge);
+        Draw.roundRect(ctx, tx + 1, ty + 1, tw - 2, th - 2, 7, panel);
+        int title = (Math.round(255 * helpAlpha) << 24) | 0xF0F2F7;
+        int body = (Math.round(225 * helpAlpha) << 24) | 0xC5CAD5;
+        UiFont.draw(ctx, textRenderer, shown(helpTarget), tx + 9, ty + 7, title, false);
+        UiFont.draw(ctx, textRenderer, textRenderer.trimToWidth(parts[0], tw - 18), tx + 9, ty + 23, body, false);
+        String status = parts.length > 1 ? parts[1] : "";
+        UiFont.draw(ctx, textRenderer, textRenderer.trimToWidth(status, tw - 18), tx + 9, ty + 39, body, false);
     }
 
     /** Registers a hit rectangle clipped to the visible area; rows scrolled out of view get none. */
