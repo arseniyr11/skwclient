@@ -7,6 +7,7 @@ import dev.wrench.island.module.Module;
 import dev.wrench.island.module.ModuleManager;
 import dev.wrench.island.module.NumSetting;
 import dev.wrench.island.module.Setting;
+import dev.wrench.island.gui.UiFont;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 
@@ -69,6 +70,7 @@ final class Config {
 
     private static void apply(ModuleManager mm, String key, String val) {
         if (key.equals("ui.panel")) { IslandMod.panelStyle = Boolean.parseBoolean(val); return; }
+        if (key.equals("ui.font")) { UiFont.set(Integer.parseInt(val)); return; }
         int slash = key.indexOf('/');
         String moduleName = slash < 0 ? key : key.substring(0, slash);
         Module m = find(mm, moduleName);
@@ -96,6 +98,7 @@ final class Config {
     static String serialize(ModuleManager mm) {
         StringBuilder sb = new StringBuilder(HEADER).append('\n');
         sb.append("ui.panel=").append(IslandMod.panelStyle).append('\n');
+        sb.append("ui.font=").append(UiFont.selected()).append('\n');
         for (Module m : mm.all) {
             if (!(m instanceof Freecam)) sb.append(m.name).append("/enabled=").append(m.isEnabled()).append('\n');
             for (Setting s : m.settings) {
