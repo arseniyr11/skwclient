@@ -21,13 +21,37 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/skwclient-import
           unzip -q incoming/skwclient-new-menu.zip -d /tmp/skwclient-import
-          source_dir="/tmp/skwclient-import/skwclient-main"
-          test -d "$source_dir/island-mod"
-          test -f "$source_dir/.github/workflows/build.yml"
+
+          extracted="/tmp/skwclient-import"
+          if [[ -d "$extracted/skwclient-main/island-mod" ]]; then
+            source_dir="$extracted/skwclient-main"
+          elif [[ -d "$extracted/island-mod" ]]; then
+            source_dir="$extracted"
+          elif [[ -f "$extracted/build.gradle" ]]; then
+            mkdir -p "$extracted/island-mod"
+            find "$extracted" -mindepth 1 -maxdepth 1 ! -name island-mod -exec mv {} "$extracted/island-mod/" \;
+            source_dir="$extracted"
+          else
+            echo "Could not locate island-mod/build.gradle in uploaded ZIP"
+            find "$extracted" -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
+          test -f "$source_dir/island-mod/build.gradle"
+          mkdir -p /tmp/skwclient-preserve/.github/workflows
+          if [[ ! -f "$source_dir/.github/workflows/build.yml" ]]; then
+            cp .github/workflows/build.yml /tmp/skwclient-preserve/.github/workflows/build.yml
+          fi
+
           rsync -a --delete \
             --exclude='/.git/' \
             --exclude='/.github/workflows/import-zip.yml' \
             "$source_dir/" "$GITHUB_WORKSPACE/"
+          if [[ -f /tmp/skwclient-preserve/.github/workflows/build.yml ]]; then
+            mkdir -p .github/workflows
+            cp /tmp/skwclient-preserve/.github/workflows/build.yml .github/workflows/build.yml
+          fi
+
           rm -rf incoming
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
