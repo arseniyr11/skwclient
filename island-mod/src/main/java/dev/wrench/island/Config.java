@@ -36,6 +36,7 @@ final class Config {
     private static String lastSaved = "";
     private static int ticks;
     private static boolean enabledApplied;
+    private static boolean modernUiConfig;
 
     private Config() {}
 
@@ -54,6 +55,7 @@ final class Config {
             IslandMod.LOG.error("could not read {}", f, e);
             return;
         }
+        modernUiConfig = false;
         for (String line : lines) {
             int eq = line.indexOf('=');
             if (line.isBlank() || line.startsWith("#") || eq <= 0) continue;
@@ -65,10 +67,12 @@ final class Config {
                 IslandMod.LOG.warn("ignored config line '{}': {}", line, ex.toString());
             }
         }
+        if (!modernUiConfig) IslandMod.panelStyle = true; // migrate old configs to the panel-first UI
         lastSaved = serialize(mm);
     }
 
     private static void apply(ModuleManager mm, String key, String val) {
+        if (key.equals("ui.version")) { modernUiConfig = Integer.parseInt(val) >= 2; return; }
         if (key.equals("ui.panel")) { IslandMod.panelStyle = Boolean.parseBoolean(val); return; }
         if (key.equals("ui.font")) { UiFont.set(Integer.parseInt(val)); return; }
         int slash = key.indexOf('/');
@@ -97,6 +101,7 @@ final class Config {
 
     static String serialize(ModuleManager mm) {
         StringBuilder sb = new StringBuilder(HEADER).append('\n');
+        sb.append("ui.version=2").append('\n');
         sb.append("ui.panel=").append(IslandMod.panelStyle).append('\n');
         sb.append("ui.font=").append(UiFont.selected()).append('\n');
         for (Module m : mm.all) {
