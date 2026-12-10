@@ -10,6 +10,7 @@ permissions:
   contents: write
 jobs:
   import-and-build:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, 'Import complete new-menu client ZIP')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout uploaded ZIP
