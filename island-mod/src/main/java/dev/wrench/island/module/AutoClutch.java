@@ -40,6 +40,7 @@ public final class AutoClutch extends Module {
 
     @Override public void onNoWorld(MinecraftClient mc) {
         restoreSwap();
+        restoreHotbar();
         releaseAssist();
         cooldown = 0;
     }
@@ -51,12 +52,14 @@ public final class AutoClutch extends Module {
 
         if (swappedSlot >= 0) {
             restoreSwap();
+            releaseAssist();
             return;
         }
         if (previousHotbar >= 0) {
             if (player.getInventory().getSelectedSlot() == temporaryHotbar) player.getInventory().setSelectedSlot(previousHotbar);
             previousHotbar = -1;
             temporaryHotbar = -1;
+            releaseAssist();
             return;
         }
 
