@@ -29,7 +29,7 @@ jobs:
             source_dir="$extracted"
           elif [[ -f "$extracted/build.gradle" ]]; then
             mkdir -p "$extracted/island-mod"
-            find "$extracted" -mindepth 1 -maxdepth 1 ! -name island-mod -exec mv {} "$extracted/island-mod/" \;
+            find "$extracted" -mindepth 1 -maxdepth 1 ! -name island-mod -exec mv {} "$extracted/island-mod/" \\;
             source_dir="$extracted"
           else
             build_file="$(find "$extracted" -type f -path '*/island-mod/build.gradle' -print -quit)"
@@ -48,9 +48,9 @@ jobs:
             cp .github/workflows/build.yml /tmp/skwclient-preserve/.github/workflows/build.yml
           fi
 
-          rsync -a --delete \
-            --exclude='/.git/' \
-            --exclude='/.github/workflows/import-zip.yml' \
+          rsync -a --delete \\
+            --exclude='/.git/' \\
+            --exclude='/.github/workflows/import-zip.yml' \\
             "$source_dir/" "$GITHUB_WORKSPACE/"
           if [[ -f /tmp/skwclient-preserve/.github/workflows/build.yml ]]; then
             mkdir -p .github/workflows
@@ -70,6 +70,8 @@ jobs:
           java-version: "21"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
       - name: Build updated mod
         working-directory: island-mod
         run: gradle --no-daemon clean build
@@ -77,6 +79,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wrench-island-latest
-          path: island-mod/build/libs/*.jar
+          path: |
+            island-mod/build/libs/*.jar
+            !island-mod/build/libs/*-sources.jar
           if-no-files-found: error
           retention-days: 14
