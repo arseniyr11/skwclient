@@ -34,13 +34,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Panel menu: five separate frosted-glass columns of module cards. Everything is rendered in real pixels with
+ * Panel menu: five separate columns of module cards on a transparent background (no panel, no blur, no dimming). Everything is rendered in real pixels with
  * anti-aliased rounded shapes, so it looks identical at any GUI scale. Left click toggles / changes a row,
  * right click cycles a mode backwards, wheel scrolls the column under the cursor, Tab switches to the island.
  */
 public final class PanelScreen extends Screen {
-    private static final float DW = 1020f, DH = 600f, LINE = 15f, HEAD = 38f, PADX = 12f;
-    private static final int ACCENT = 0x6EA8FF, TEXT = 0xF3F5FA, DIM = 0xA9B0C0;
+    private static final float DW = 1000f, LINE = 14f, HEAD = 34f, PADX = 11f, TS = 0.92f, TK = 1.15f;
+    private static final int ACCENT = 0x6EA8FF, TEXT = 0xFFF3F5FA, DIM = 0xFFA9B0C0; // TEXT/DIM need the FF alpha byte or UiFont skips them
     private static final int K_MODULE = 0, K_SETTING = 1, K_FONT = 2, K_LANG = 3, K_SWITCH = 4, K_HELP = 5, K_FONTITEM = 6, K_POWER = 7;
 
     private enum Cat {
@@ -84,6 +84,9 @@ public final class PanelScreen extends Screen {
     }
 
     @Override public boolean shouldPause() { return false; }
+
+    /** No vanilla blur and no darkening gradient behind the menu. */
+    @Override public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) { }
 
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         scrollColumn(columnAt(mx), (float) -verticalAmount * 56f * U);
@@ -134,21 +137,21 @@ public final class PanelScreen extends Screen {
     private Card buildCard(Module m, int col, int y) {
         float cwd = colW / U;
         List<Row> rows = new ArrayList<>();
-        int cy = s(HEAD) + s(3);
+        int cy = s(HEAD) + s(2);
         for (Setting st : m.settings) {
             String label = UiFont.tr(st.name);
             String value = null;
             float vw = 0f;
-            if (st instanceof ModeSetting ms) { value = UiFont.tr(ms.display()); vw = UiFont.width(tr, fi, value) + 20f; }
-            else if (st instanceof NumSetting ns) { value = ns.display(); vw = UiFont.width(tr, fi, value) + 4f; }
+            if (st instanceof ModeSetting ms) { value = UiFont.tr(ms.display()); vw = UiFont.width(tr, fi, value) * TS + 20f; }
+            else if (st instanceof NumSetting ns) { value = ns.display(); vw = UiFont.width(tr, fi, value) * TS + 4f; }
             float avail = st instanceof BoolSetting ? cwd - 2 * PADX - 40f : cwd - 2 * PADX - vw - 10f;
-            List<String> lines = UiFont.wrap(tr, fi, label, Math.max(40f, avail), 3);
-            float hd = st instanceof NumSetting ? lines.size() * LINE + 28f : Math.max(28f, lines.size() * LINE + 12f);
+            List<String> lines = UiFont.wrap(tr, fi, label, Math.max(40f, avail) / TS, 3);
+            float hd = st instanceof NumSetting ? lines.size() * LINE + 25f : Math.max(25f, lines.size() * LINE + 10f);
             int h = s(hd);
             rows.add(new Row(st, cy, h, lines, value));
             cy += h;
         }
-        int total = m.settings.isEmpty() ? s(HEAD) : cy + s(8);
+        int total = m.settings.isEmpty() ? s(HEAD) : cy + s(6);
         return new Card(m, col, y, total, rows);
     }
 
@@ -164,8 +167,8 @@ public final class PanelScreen extends Screen {
 
     // ------------------------------------------------------------------ text helpers
 
-    private void txt(DrawContext ctx, String str, float x, float cy, int color) { UiFont.drawCentered(ctx, tr, fi, str, x, cy, U, 1f, color); }
-    private float tw(String str) { return UiFont.width(tr, fi, str) * U; }
+    private void txt(DrawContext ctx, String str, float x, float cy, int color) { UiFont.drawCentered(ctx, tr, fi, str, x, cy, U, TS, color); }
+    private float tw(String str) { return UiFont.width(tr, fi, str) * U * TS; }
     private void txtR(DrawContext ctx, String str, float xr, float cy, int color) { txt(ctx, str, xr - tw(str), cy, color); }
     private void txtC(DrawContext ctx, String str, float cx, float cy, int color) { txt(ctx, str, cx - tw(str) / 2f, cy, color); }
 
@@ -180,7 +183,7 @@ public final class PanelScreen extends Screen {
         fbW = win.getFramebufferWidth();
         fbH = win.getFramebufferHeight();
         g = win.getScaleFactor();
-        U = Math.max(0.5f, Math.min(2.6f, Math.min(fbW * 0.92f / DW, fbH * 0.84f / DH)));
+        U = Math.max(0.5f, Math.min(1.5f, Math.min(fbW * 0.72f / DW, fbH / 860f)));
         tr = this.textRenderer;
         fi = UiFont.face();
         updateCursor(win);
@@ -192,16 +195,17 @@ public final class PanelScreen extends Screen {
         if (Math.abs((IslandMod.power ? 1f : 0f) - powerT) < 0.01f) powerT = IslandMod.power ? 1f : 0f;
         openProgress = Math.min(1f, openProgress + dt * 4f);
         float e = 1f - (float) Math.pow(1f - openProgress, 3);
-        int pw = s(DW), ph = s(DH);
-        int px0 = (fbW - pw) / 2, py0 = (fbH - ph) / 2 + Math.round((1f - e) * s(16));
-        int pad = s(18), gap = s(12);
-        colW = (pw - 2 * pad - 4 * gap) / 5;
+        int pw = s(DW);
+        int px0 = (fbW - pw) / 2, py0 = s(12) + Math.round((1f - e) * s(16));
+        int pad = s(4), gap = s(10);
+        colW = (pw - 4 * gap) / 5;
         int gx0 = px0 + (pw - (5 * colW + 4 * gap)) / 2;
         for (int c = 0; c < 5; c++) colX[c] = gx0 + c * (colW + gap);
-        int catY = py0 + s(60), catH = s(32);
-        viewTop = catY + catH + s(10);
-        viewBottom = py0 + ph - s(16);
-        int viewH = viewBottom - viewTop;
+        int hy = py0 + s(16);
+        int catY = py0 + s(38), catH = s(28);
+        viewTop = catY + catH + s(8);
+        viewBottom = fbH - s(12);
+        int viewH = Math.max(1, viewBottom - viewTop);
         int th = Math.max(1, Math.round(U * 0.8f));
 
         Cat[] cats = Cat.values();
@@ -211,11 +215,11 @@ public final class PanelScreen extends Screen {
         for (int c = 0; c < 5; c++) for (Module m : IslandMod.MODULES.all) if (catOf(m) == cats[c]) {
             Card cd = buildCard(m, c, colH[c]);
             cards.add(cd);
-            colH[c] += cd.h + s(10);
+            colH[c] += cd.h + s(8);
             count[c]++;
         }
         for (int c = 0; c < 5; c++) {
-            int total = Math.max(0, colH[c] - s(10));
+            int total = Math.max(0, colH[c] - s(8));
             maxScroll[c] = Math.max(0, total - viewH);
             scrollTo[c] = Math.max(0f, Math.min(maxScroll[c], scrollTo[c]));
             scroll[c] += (scrollTo[c] - scroll[c]) * Math.min(1f, dt * 16f);
@@ -224,29 +228,21 @@ public final class PanelScreen extends Screen {
 
         hits.clear();
         topHits.clear();
-        ctx.fill(0, 0, this.width, this.height, 0x4806091A);
         Gfx.alpha = e;
         Gfx.begin(ctx, g);
 
-        // panel: soft shadow, frosted body, hairline border
-        int rad = s(26), sh = Math.max(2, s(2));
-        for (int k = 1; k <= 9; k++) {
-            int a = Math.round(34f * (float) Math.pow(1f - k / 10f, 2f));
-            Gfx.ring(ctx, px0 - k * sh, py0 - k * sh, pw + 2 * k * sh, ph + 2 * k * sh, rad + k * sh, sh, Gfx.c(a, 0x000000));
-        }
-        Gfx.rr(ctx, px0, py0, pw, ph, rad, Gfx.c(0xD2, 0x11141C));
-        Gfx.rr(ctx, px0 + th, py0 + th, pw - 2 * th, s(120), rad - th, Gfx.c(0x0A, 0xFFFFFF));
-        Gfx.ring(ctx, px0, py0, pw, ph, rad, th, Gfx.c(0x30, 0xFFFFFF));
+        // header: title + power switch on a small dark pill, language / font / island chips on the right
+        int chipH = s(28), chipY = hy - chipH / 2, right = px0 + pw - pad;
+        String offTxt = UiFont.en ? "OFF" : "ВЫКЛ", onTxt = UiFont.en ? "ON" : "ВКЛ";
+        int titleW = Math.round((UiFont.width(tr, fi, "WRENCH") + UiFont.width(tr, fi, "CLIENT")) * U * TK);
+        int pbw = s(46) + Math.round(tw(offTxt)), pbx = px0 + pad + s(4) + titleW + s(40);
+        Gfx.rr(ctx, px0 + pad - s(6), chipY - s(4), pbx + pbw + s(8) - (px0 + pad - s(6)), chipH + s(8), (chipH + s(8)) / 2f, Gfx.c(0xA0, 0x0B0D13));
+        UiFont.drawCentered(ctx, tr, fi, "WRENCH", px0 + pad + s(4), hy, U, TK, TEXT);
+        UiFont.drawCentered(ctx, tr, fi, "CLIENT", px0 + pad + s(4) + UiFont.width(tr, fi, "WRENCH") * U * TK + s(10), hy, U, TK, DIM);
 
-        // header
-        int hy = py0 + s(30);
-        UiFont.drawCentered(ctx, tr, fi, "WRENCH", px0 + pad + s(4), hy, U, 1.25f, TEXT);
-        UiFont.drawCentered(ctx, tr, fi, "CLIENT", px0 + pad + s(4) + UiFont.width(tr, fi, "WRENCH") * U * 1.25f + s(12), hy, U, 1.25f, DIM);
-
-        int chipH = s(30), chipY = hy - chipH / 2, right = px0 + pw - pad;
         String island = "ISLAND", fontTxt = "FONT  " + UiFont.faceName(fi), lang = UiFont.en ? "EN" : "RU";
-        int w1 = Math.round(tw(island)) + s(30), w2 = Math.round(tw(fontTxt)) + s(30), w3 = Math.round(tw("RU")) + s(30);
-        int x1 = right - w1, x2 = x1 - s(10) - w2, x3 = x2 - s(10) - w3;
+        int w1 = Math.round(tw(island)) + s(26), w2 = Math.round(tw(fontTxt)) + s(26), w3 = Math.round(tw("RU")) + s(26);
+        int x1 = right - w1, x2 = x1 - s(8) - w2, x3 = x2 - s(8) - w3;
         chip(ctx, x1, chipY, w1, chipH, island, K_SWITCH, false);
         chip(ctx, x2, chipY, w2, chipH, fontTxt, K_FONT, fontOpen);
         chip(ctx, x3, chipY, w3, chipH, lang, K_LANG, false);
@@ -254,13 +250,13 @@ public final class PanelScreen extends Screen {
         // column headers
         for (int c = 0; c < 5; c++) {
             int x = colX[c];
-            Gfx.rr(ctx, x, catY, colW, catH, s(14), Gfx.c(0x1C, 0xFFFFFF));
-            Gfx.ring(ctx, x, catY, colW, catH, s(14), th, Gfx.c(0x1A, 0xFFFFFF));
-            txt(ctx, (UiFont.en ? cats[c].en : cats[c].ru).toUpperCase(), x + s(14), catY + catH / 2f, TEXT);
+            Gfx.rr(ctx, x, catY, colW, catH, s(12), Gfx.c(0xC0, 0x0E1118));
+            Gfx.ring(ctx, x, catY, colW, catH, s(12), th, Gfx.c(0x26, 0xFFFFFF));
+            txt(ctx, (UiFont.en ? cats[c].en : cats[c].ru).toUpperCase(), x + s(12), catY + catH / 2f, TEXT);
             String n = Integer.toString(count[c]);
-            int bw = Math.round(tw(n)) + s(14), bh = s(18);
-            int bx = x + colW - s(10) - bw, by = catY + (catH - bh) / 2;
-            Gfx.rr(ctx, bx, by, bw, bh, bh / 2f, Gfx.c(0x30, ACCENT));
+            int bw = Math.round(tw(n)) + s(12), bh = s(17);
+            int bx = x + colW - s(8) - bw, by = catY + (catH - bh) / 2;
+            Gfx.rr(ctx, bx, by, bw, bh, bh / 2f, Gfx.c(0x40, ACCENT));
             txtC(ctx, n, bx + bw / 2f, by + bh / 2f, 0xFFDCE8FF);
         }
 
@@ -279,24 +275,22 @@ public final class PanelScreen extends Screen {
                 int total = Math.round(maxScroll[c]) + viewH;
                 int barH = Math.max(s(26), Math.round(viewH * (viewH / (float) total)));
                 int barY = viewTop + Math.round((viewH - barH) * (scroll[c] / maxScroll[c]));
-                Gfx.rr(ctx, colX[c] + colW - s(6), barY, Math.max(2, s(3)), barH, s(1.5f), Gfx.c(0x55, 0xFFFFFF));
+                Gfx.rr(ctx, colX[c] + colW - s(6), barY, Math.max(2, s(3)), barH, s(1.5f), Gfx.c(0x70, 0xFFFFFF));
             }
         }
 
         drawHelp(ctx, dt, th);
         if (fontOpen) drawFontMenu(ctx, x2, chipY + chipH + s(6), th);
 
-        // master switch: when off, everything but the switch itself is dimmed and locked
-        if (powerT < 0.995f) Gfx.rr(ctx, px0, py0, pw, ph, rad, Gfx.c(Math.round(175 * (1f - powerT)), 0x06070B));
-        String offTxt = UiFont.en ? "OFF" : "ВЫКЛ", onTxt = UiFont.en ? "ON" : "ВКЛ";
-        int pbw = s(48) + Math.round(tw(offTxt)), pbx = px0 + pad + s(4) + Math.round((UiFont.width(tr, fi, "WRENCH") + UiFont.width(tr, fi, "CLIENT")) * U * 1.25f) + s(40);
+        // master switch: when off, the columns are dimmed and locked
+        if (powerT < 0.995f) Gfx.rr(ctx, gx0 - s(4), catY - s(4), 5 * colW + 4 * gap + s(8), viewBottom - catY + s(4), s(14), Gfx.c(Math.round(120 * (1f - powerT)), 0x06070B));
         boolean pHover = mx >= pbx && mx < pbx + pbw && my >= chipY && my < chipY + chipH;
-        Gfx.rr(ctx, pbx, chipY, pbw, chipH, chipH / 2f, Gfx.lerp(Gfx.c(pHover ? 0x30 : 0x22, 0xFFFFFF), Gfx.c(pHover ? 0x50 : 0x40, 0x4ADE80), powerT));
+        Gfx.rr(ctx, pbx, chipY, pbw, chipH, chipH / 2f, Gfx.lerp(Gfx.c(pHover ? 0xD0 : 0xB8, 0x1A1E28), Gfx.c(pHover ? 0xD8 : 0xC8, 0x1B4D33), powerT));
         Gfx.ring(ctx, pbx, chipY, pbw, chipH, chipH / 2f, th, Gfx.lerp(Gfx.c(0x30, 0xFFFFFF), Gfx.c(0x90, 0x4ADE80), powerT));
-        float dotX = pbx + s(18), dotY = chipY + chipH / 2f;
-        Gfx.disc(ctx, dotX, dotY, s(9), Gfx.c(Math.round(0x40 * powerT), 0x4ADE80));
+        float dotX = pbx + s(17), dotY = chipY + chipH / 2f;
+        Gfx.disc(ctx, dotX, dotY, s(8), Gfx.c(Math.round(0x40 * powerT), 0x4ADE80));
         Gfx.disc(ctx, dotX, dotY, s(5), Gfx.lerp(0xFF7A8294, 0xFF4ADE80, powerT));
-        txt(ctx, IslandMod.power ? onTxt : offTxt, pbx + s(32), dotY, Gfx.lerp(0xFFB8BFCE, 0xFFE9FFF1, powerT));
+        txt(ctx, IslandMod.power ? onTxt : offTxt, pbx + s(30), dotY, Gfx.lerp(0xFFB8BFCE, 0xFFE9FFF1, powerT));
         hits.add(new Hit(pbx, chipY, pbx + pbw, chipY + chipH, K_POWER, null, null, 0));
         Gfx.end(ctx);
         Gfx.alpha = 1f;
@@ -305,8 +299,8 @@ public final class PanelScreen extends Screen {
     private void chip(DrawContext ctx, int x, int y, int w, int h, String label, int kind, boolean active) {
         boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
         int th = Math.max(1, Math.round(U * 0.8f));
-        Gfx.rr(ctx, x, y, w, h, h / 2f, Gfx.c(active ? 0x34 : hover ? 0x2A : 0x1C, active ? ACCENT : 0xFFFFFF));
-        Gfx.ring(ctx, x, y, w, h, h / 2f, th, Gfx.c(0x22, 0xFFFFFF));
+        Gfx.rr(ctx, x, y, w, h, h / 2f, active ? Gfx.c(0xD0, 0x24365A) : Gfx.c(hover ? 0xD0 : 0xB8, hover ? 0x262C3A : 0x141821));
+        Gfx.ring(ctx, x, y, w, h, h / 2f, th, Gfx.c(0x2A, 0xFFFFFF));
         txtC(ctx, label, x + w / 2f, y + h / 2f, TEXT);
         hits.add(new Hit(x, y, x + w, y + h, kind, null, null, 0));
     }
@@ -329,15 +323,15 @@ public final class PanelScreen extends Screen {
         float t = anim(m, m.isEnabled(), dt);
         int headH = s(HEAD), px = s(PADX);
         boolean headHover = mx >= x && mx < x + colW && my >= Math.max(y, viewTop) && my < Math.min(y + headH, viewBottom);
-        int fillRgb = Gfx.lerp(0xFFFFFFFF, 0xFF000000 | ACCENT, t) & 0xFFFFFF;
-        int fillA = Math.round(0x17 + 0x0F * t + (headHover ? 5 : 0));
-        Gfx.rr(ctx, x, y, colW, cd.h, s(14), Gfx.c(fillA, fillRgb));
-        Gfx.ring(ctx, x, y, colW, cd.h, s(14), th, Gfx.lerp(Gfx.c(0x1C, 0xFFFFFF), Gfx.c(0x80, ACCENT), t));
+        int fillRgb = Gfx.lerp(0xFF11141C, 0xFF1A2B4D, t) & 0xFFFFFF;
+        int fillA = Math.round(0xB4 + 0x0C * t + (headHover ? 14 : 0));
+        Gfx.rr(ctx, x, y, colW, cd.h, s(13), Gfx.c(fillA, fillRgb));
+        Gfx.ring(ctx, x, y, colW, cd.h, s(13), th, Gfx.lerp(Gfx.c(0x24, 0xFFFFFF), Gfx.c(0x90, ACCENT), t));
 
         int cyH = y + headH / 2;
-        int tw = s(32), thh = s(18), tx = x + colW - px - tw;
-        int hr = s(8), hcx = tx - s(10) - hr;
-        txt(ctx, UiFont.wrap(tr, fi, shown(m), (hcx - hr - s(8) - (x + px)) / U, 1).get(0), x + px, cyH, Gfx.lerp(0xFFB8BFCE, 0xFFFFFFFF, t));
+        int tw = s(30), thh = s(17), tx = x + colW - px - tw;
+        int hr = s(7), hcx = tx - s(10) - hr;
+        txt(ctx, UiFont.wrap(tr, fi, shown(m), (hcx - hr - s(8) - (x + px)) / U / TS, 1).get(0), x + px, cyH, Gfx.lerp(0xFFB8BFCE, 0xFFFFFFFF, t));
         boolean helpHover = (mx - hcx) * (mx - hcx) + (my - cyH) * (my - cyH) <= (hr + s(2)) * (hr + s(2)) && my >= viewTop && my < viewBottom;
         Gfx.disc(ctx, hcx, cyH, hr, Gfx.c(helpHover ? 0x44 : 0x26, 0xFFFFFF));
         txtC(ctx, "?", hcx, cyH, 0xFFF4F6FA);
@@ -353,14 +347,14 @@ public final class PanelScreen extends Screen {
             if (ry + rh < viewTop || ry > viewBottom) continue;
             Setting st = row.setting;
             boolean hov = mx >= x && mx < x + colW && my >= Math.max(ry, viewTop) && my < Math.min(ry + rh, viewBottom);
-            if (hov) Gfx.rr(ctx, x + s(5), ry, colW - s(10), rh, s(9), Gfx.c(0x0E, 0xFFFFFF));
+            if (hov) Gfx.rr(ctx, x + s(5), ry, colW - s(10), rh, s(9), Gfx.c(0x16, 0xFFFFFF));
             int n = row.lines.size(), rx0 = x + px, rx1 = x + colW - px;
             float lineH = LINE * U;
             if (st instanceof NumSetting ns) {
-                float ty = ry + s(7) + lineH / 2f;
+                float ty = ry + s(6) + lineH / 2f;
                 for (String line : row.lines) { txt(ctx, line, rx0, ty, DIM); ty += lineH; }
-                txtR(ctx, row.value, rx1, ry + s(7) + lineH / 2f, 0xFFDCE8FF);
-                int trY = ry + rh - s(12), trH = Math.max(3, s(4));
+                txtR(ctx, row.value, rx1, ry + s(6) + lineH / 2f, 0xFFDCE8FF);
+                int trY = ry + rh - s(11), trH = Math.max(3, s(4));
                 int ta = rx0 + kr, tb = rx1 - kr;
                 int fx = ta + Math.round((tb - ta) * (float) ns.fraction());
                 Gfx.rr(ctx, ta - kr, trY - trH / 2, tb - ta + 2 * kr, trH, trH / 2f, Gfx.c(0x2C, 0xFFFFFF));
@@ -373,10 +367,10 @@ public final class PanelScreen extends Screen {
                     float bt = anim(bs, bs.get(), dt);
                     int col = Gfx.lerp(0xFFA0A8B8, 0xFFF1F4FA, bt);
                     for (String line : row.lines) { txt(ctx, line, rx0, ty, col); ty += lineH; }
-                    toggle(ctx, rx1 - s(28), ry + rh / 2 - s(8), s(28), s(16), bt);
+                    toggle(ctx, rx1 - s(26), ry + rh / 2 - s(7), s(26), s(15), bt);
                 } else if (st instanceof ModeSetting) {
                     for (String line : row.lines) { txt(ctx, line, rx0, ty, DIM); ty += lineH; }
-                    int cw = Math.round(tw(row.value)) + s(20), ch = s(22);
+                    int cw = Math.round(tw(row.value)) + s(18), ch = s(20);
                     int cx0 = rx1 - cw, cy0 = ry + rh / 2 - ch / 2;
                     Gfx.rr(ctx, cx0, cy0, cw, ch, ch / 2f, Gfx.c(0x30, ACCENT));
                     txtC(ctx, row.value, cx0 + cw / 2f, cy0 + ch / 2f, 0xFFDCE8FF);
@@ -417,8 +411,8 @@ public final class PanelScreen extends Screen {
         if (helpAlpha < 0.03f || helpTarget == null) return;
         String[] parts = helpText(helpTarget, UiFont.en).split(" / ", 2);
         float inner = 250f;
-        List<String> body = UiFont.wrap(tr, fi, parts[0], inner, 4);
-        List<String> status = UiFont.wrap(tr, fi, parts.length > 1 ? parts[1] : "", inner, 2);
+        List<String> body = UiFont.wrap(tr, fi, parts[0], inner / TS, 4);
+        List<String> status = UiFont.wrap(tr, fi, parts.length > 1 ? parts[1] : "", inner / TS, 2);
         float hd = 12f + LINE + 6f + body.size() * LINE + 6f + status.size() * LINE + 12f;
         int w = s(inner + 28f), h = s(hd);
         int x = Math.min(fbW - w - s(10), mx + s(18)), y = Math.min(fbH - h - s(10), my + s(18));

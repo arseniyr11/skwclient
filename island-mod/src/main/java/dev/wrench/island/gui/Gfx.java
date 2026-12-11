@@ -1,11 +1,17 @@
 package dev.wrench.island.gui;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.util.Identifier;
 
 /**
  * Smooth (anti-aliased) 2D primitives. Everything is drawn in real framebuffer pixels:
  * begin() scales the GUI matrix by 1/guiScale, so one unit here is one physical pixel and the menu
- * looks the same at every GUI scale. Edge pixels of rounded shapes get partial alpha.
+ * looks the same at every GUI scale.
+ *
+ * Rounded shapes are NOT built from thousands of 1px fills any more (that made every frame submit ~20k GUI
+ * elements and dropped the FPS to 10-20). Corners come from pre-rendered anti-aliased atlases
+ * (textures/gui/circle.png, ring1..3.png): one rounded rect = 4 corner quads + up to 3 plain fills.
  */
 final class Gfx {
     static float alpha = 1f;
@@ -49,85 +55,70 @@ final class Gfx {
         ctx.fill(x0, y0, x1, y1, (a << 24) | (color & 0xFFFFFF));
     }
 
-    private static void px(DrawContext ctx, int x, int y, int color, float cover) {
-        int a = Math.round(((color >>> 24) & 255) * cover * alpha);
-        if (a <= 0) return;
-        ctx.fill(x, y, x + 1, y + 1, (a << 24) | (color & 0xFFFFFF));
+    private static final Identifier CIRCLE = Identifier.of("wrenchisland", "textures/gui/circle.png");
+    private static final Identifier[] RING = {
+        Identifier.of("wrenchisland", "textures/gui/ring1.png"),
+        Identifier.of("wrenchisland", "textures/gui/ring2.png"),
+        Identifier.of("wrenchisland", "textures/gui/ring3.png")
+    };
+    private static final int MAXR = 48, ATLAS_W = 2 * MAXR, ATLAS_H = MAXR * (MAXR + 1);
+
+    /** Row where the circle of radius r starts in the atlas (circle r occupies 2r rows). */
+    private static int off(int r) { return r * (r - 1); }
+
+    private static void tex(DrawContext ctx, Identifier id, int x, int y, int u, int v, int w, int h, int color) {
+        int a = Math.round(((color >>> 24) & 255) * alpha);
+        if (a <= 0 || w <= 0 || h <= 0) return;
+        ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, (float) u, (float) v, w, h, w, h, ATLAS_W, ATLAS_H,
+            (a << 24) | (color & 0xFFFFFF));
     }
 
-    /** Horizontal run on row y with fractional coverage at both ends. */
-    private static void span(DrawContext ctx, int y, float x0, float x1, int color) {
-        if (x1 <= x0) return;
-        int i0 = (int) Math.floor(x0), i1 = (int) Math.floor(x1);
-        if (i0 == i1) { px(ctx, i0, y, color, x1 - x0); return; }
-        int start = i0;
-        float lf = x0 - i0;
-        if (lf > 0.001f) { px(ctx, i0, y, color, 1f - lf); start = i0 + 1; }
-        if (i1 > start) fill(ctx, start, y, i1, y + 1, color);
-        float rf = x1 - i1;
-        if (rf > 0.001f) px(ctx, i1, y, color, rf);
-    }
-
-    private static float inset(float r, int i) {
-        if (i >= r) return 0f;
-        float dy = r - (i + 0.5f);
-        return r - (float) Math.sqrt(Math.max(0f, r * r - dy * dy));
+    private static int radius(float r, int w, int h) {
+        return Math.min(MAXR, Math.min(Math.round(r), Math.min(w, h) / 2));
     }
 
     static void rr(DrawContext ctx, int x, int y, int w, int h, float r, int color) {
         if (w <= 0 || h <= 0) return;
-        r = Math.min(r, Math.min(w, h) / 2f);
-        if (r < 0.75f) { fill(ctx, x, y, x + w, y + h, color); return; }
-        int rc = Math.min((int) Math.ceil(r), h / 2);
-        fill(ctx, x, y + rc, x + w, y + h - rc, color);
-        for (int i = 0; i < rc; i++) {
-            float in = inset(r, i);
-            span(ctx, y + i, x + in, x + w - in, color);
-            span(ctx, y + h - 1 - i, x + in, x + w - in, color);
-        }
+        int ri = radius(r, w, h);
+        if (ri < 1) { fill(ctx, x, y, x + w, y + h, color); return; }
+        int o = off(ri);
+        tex(ctx, CIRCLE, x, y, 0, o, ri, ri, color);
+        tex(ctx, CIRCLE, x + w - ri, y, ri, o, ri, ri, color);
+        tex(ctx, CIRCLE, x, y + h - ri, 0, o + ri, ri, ri, color);
+        tex(ctx, CIRCLE, x + w - ri, y + h - ri, ri, o + ri, ri, ri, color);
+        fill(ctx, x + ri, y, x + w - ri, y + h, color);
+        fill(ctx, x, y + ri, x + ri, y + h - ri, color);
+        fill(ctx, x + w - ri, y + ri, x + w, y + h - ri, color);
     }
 
-    /** Ring of integer thickness t whose outer edge is the rounded rect (x,y,w,h,r). */
+    /** Ring of thickness t (1..3 px) whose outer edge is the rounded rect (x,y,w,h,r). */
     static void ring(DrawContext ctx, int x, int y, int w, int h, float r, int t, int color) {
         if (w <= 0 || h <= 0 || t <= 0) return;
-        r = Math.min(r, Math.min(w, h) / 2f);
-        if (r < 0.75f) {
+        t = Math.min(3, t);
+        int ri = radius(r, w, h);
+        if (ri < 1) {
             fill(ctx, x, y, x + w, y + t, color);
             fill(ctx, x, y + h - t, x + w, y + h, color);
             fill(ctx, x, y + t, x + t, y + h - t, color);
             fill(ctx, x + w - t, y + t, x + w, y + h - t, color);
             return;
         }
-        int rc = Math.min((int) Math.ceil(r), h / 2);
-        float ri = Math.max(0f, r - t);
-        for (int i = 0; i < rc; i++) {
-            float oin = inset(r, i);
-            float ox0 = x + oin, ox1 = x + w - oin;
-            for (int side = 0; side < 2; side++) {
-                int row = side == 0 ? y + i : y + h - 1 - i;
-                int j = i - t;
-                if (j < 0) { span(ctx, row, ox0, ox1, color); continue; }
-                float iin = ri <= 0f ? 0f : inset(ri, j);
-                float ix0 = x + t + iin, ix1 = x + w - t - iin;
-                span(ctx, row, ox0, ix0, color);
-                span(ctx, row, ix1, ox1, color);
-            }
-        }
-        fill(ctx, x, y + rc, x + t, y + h - rc, color);
-        fill(ctx, x + w - t, y + rc, x + w, y + h - rc, color);
+        Identifier id = RING[t - 1];
+        int o = off(ri);
+        tex(ctx, id, x, y, 0, o, ri, ri, color);
+        tex(ctx, id, x + w - ri, y, ri, o, ri, ri, color);
+        tex(ctx, id, x, y + h - ri, 0, o + ri, ri, ri, color);
+        tex(ctx, id, x + w - ri, y + h - ri, ri, o + ri, ri, ri, color);
+        fill(ctx, x + ri, y, x + w - ri, y + t, color);
+        fill(ctx, x + ri, y + h - t, x + w - ri, y + h, color);
+        fill(ctx, x, y + ri, x + t, y + h - ri, color);
+        fill(ctx, x + w - t, y + ri, x + w, y + h - ri, color);
     }
 
     static void disc(DrawContext ctx, float cx, float cy, float r, int color) {
-        if (r <= 0f) return;
-        int y0 = (int) Math.floor(cy - r), y1 = (int) Math.ceil(cy + r);
-        for (int y = y0; y < y1; y++) {
-            float dy = (y + 0.5f) - cy;
-            float ady = Math.abs(dy);
-            if (ady >= r) continue;
-            float dx = (float) Math.sqrt(r * r - dy * dy);
-            float cover = Math.min(1f, r - ady + 0.5f);
-            int col = cover >= 1f ? color : (Math.round(((color >>> 24) & 255) * cover) << 24) | (color & 0xFFFFFF);
-            span(ctx, y, cx - dx, cx + dx, col);
-        }
+        int ri = Math.min(MAXR, Math.round(r));
+        if (ri < 1) return;
+        int o = off(ri), d = 2 * ri;
+        tex(ctx, CIRCLE, Math.round(cx) - ri, Math.round(cy) - ri, 0, o, d, d, color);
     }
 }
