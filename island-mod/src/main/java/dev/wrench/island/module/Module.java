@@ -9,6 +9,8 @@ public abstract class Module {
     public final String name;
     public final List<Setting> settings = new ArrayList<>();
     private volatile boolean enabled;
+    /** GLFW keyboard key used to toggle this module; -1 means unbound. */
+    public int keyCode = -1;
 
     protected Module(String name) { this.name = name; }
 
