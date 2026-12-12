@@ -63,6 +63,7 @@ public final class UiFont {
             case "Стиль" -> "Style";
             case "Задержка постановки, тики" -> "Place delay, ticks";
             case "Смена стороны A/D, тики" -> "A/D switch, ticks";
+            case "Блоков на одну ось" -> "Blocks per axis";
             case "Ниндзя: приседание, тики" -> "Ninja sneak, ticks";
             case "Прыжок через N блоков" -> "Jump every N blocks";
             case "Автобег" -> "Auto sprint";
