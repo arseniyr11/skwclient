@@ -3,6 +3,7 @@ package dev.wrench.island.gui;
 import dev.wrench.island.IslandMod;
 import dev.wrench.island.module.AimAssist;
 import dev.wrench.island.module.AutoClutch;
+import dev.wrench.island.module.AutoBridge;
 import dev.wrench.island.module.Arrows;
 import dev.wrench.island.module.AntiAfk;
 import dev.wrench.island.module.AutoTool;
@@ -106,7 +107,7 @@ public final class PanelScreen extends Screen {
 
     private static Cat catOf(Module m) {
         if (m instanceof KillAura || m instanceof TriggerBot || m instanceof AimAssist || m instanceof Velocity) return Cat.COMBAT;
-        if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step || m instanceof AutoClutch) return Cat.MOVE;
+        if (m instanceof Freecam || m instanceof Sprint || m instanceof NoSlow || m instanceof SafeWalk || m instanceof Step || m instanceof AutoClutch || m instanceof AutoBridge) return Cat.MOVE;
         if (m instanceof AutoTool || m instanceof FastPlace) return Cat.PLAYER;
         if (m instanceof AntiAfk) return Cat.UTILITY;
         if (m instanceof Arrows || m.name.equalsIgnoreCase("XRay")) return Cat.RENDER;
@@ -124,6 +125,7 @@ public final class PanelScreen extends Screen {
         if (m instanceof SafeWalk) return "Safe Walk";
         if (m instanceof Step) return "Step";
         if (m instanceof AutoClutch) return "Auto Clutch";
+        if (m instanceof AutoBridge) return "AutoBridge";
         if (m instanceof AutoTool) return "Auto Tool";
         if (m instanceof FastPlace) return "Fast Place";
         if (m instanceof AntiAfk) return "Anti AFK";
@@ -394,6 +396,7 @@ public final class PanelScreen extends Screen {
         else if (m instanceof SafeWalk) { ru = "Помогает не сойти с края блока при движении. / Зависит от правил сервера."; e = "Stops you from walking off block edges. / Depends on server rules."; }
         else if (m instanceof Step) { ru = "Изменяет высоту шага при перемещении. / Чит-функция: меняет механику движения."; e = "Changes how high you can step. / Cheat: changes movement."; }
         else if (m instanceof AutoClutch) { ru = "Пытается выбрать блок и поставить его при падении. / Чит-функция: автоматизирует действие."; e = "Tries to place a block when you fall. / Cheat: automates an action."; }
+        else if (m instanceof AutoBridge) { ru = "Автоматически идёт в выбранном направлении и ставит блоки перед собой. Есть режимы Ninja, чередование A/D и прыжок через заданное число блоков. / Автоматизация строительства: проверь правила сервера."; e = "Moves in the selected direction and places blocks ahead. Includes Ninja, alternating A/D and timed jumps. / Building automation: check server rules."; }
         else if (m instanceof AutoTool) { ru = "Выбирает подходящий инструмент для блока или существа. / Зависит от правил сервера."; e = "Picks the right tool for a block or entity. / Depends on server rules."; }
         else if (m instanceof FastPlace) { ru = "Ускоряет использование предметов там, где это разрешено игрой. / Зависит от сервера."; e = "Speeds up item use where the game allows it. / Depends on the server."; }
         else if (m instanceof AntiAfk) { ru = "Выполняет заданные действия, чтобы персонаж не считался бездействующим. / Проверь правила сервера."; e = "Performs actions so you are not counted as idle. / Check server rules."; }

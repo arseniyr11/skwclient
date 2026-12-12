@@ -60,6 +60,16 @@ public final class UiFont {
             case "Промахи, %" -> "Miss chance, %";
             case "Мин. интервал, сек" -> "Min interval, sec";
             case "Макс. интервал, сек" -> "Max interval, sec";
+            case "Стиль" -> "Style";
+            case "Задержка постановки, тики" -> "Place delay, ticks";
+            case "Смена стороны A/D, тики" -> "A/D switch, ticks";
+            case "Ниндзя: приседание, тики" -> "Ninja sneak, ticks";
+            case "Прыжок через N блоков" -> "Jump every N blocks";
+            case "Автобег" -> "Auto sprint";
+            case "Прямо" -> "Forward";
+            case "Ниндзя" -> "Ninja";
+            case "Диагональ" -> "Diagonal";
+            case "Назад" -> "Backward";
             case "Прыжок" -> "Jump";
             case "Поворот" -> "Turn";
             case "Шаг вперёд-назад" -> "Forward/back step";
