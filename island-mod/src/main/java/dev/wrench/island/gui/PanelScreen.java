@@ -540,8 +540,11 @@ public final class PanelScreen extends Screen {
             boolean keyDown = GLFW.glfwGetKey(win, key) == GLFW.GLFW_PRESS;
             if (bindingModule != null && keyDown && !keyWasDown[key]) {
                 if (key == GLFW.GLFW_KEY_ESCAPE) bindingModule = null;
-                else bindingModule.keyCode = key;
-                bindingModule = null;
+                else if (key == GLFW.GLFW_KEY_PAGE_UP) { /* reserved for opening the menu */ }
+                else {
+                    bindingModule.keyCode = key;
+                    bindingModule = null;
+                }
             }
             keyWasDown[key] = keyDown;
         }
