@@ -406,11 +406,25 @@ public final class PanelScreen extends Screen {
     }
 
     private String keyLabel(int keyCode) {
-        if (keyCode < 0) return "·";
+        if (keyCode < 0) return "⌨";
         String name = GLFW.glfwGetKeyName(keyCode, 0);
         if (name != null && !name.isBlank()) return name.toUpperCase();
+        if (keyCode >= GLFW.GLFW_KEY_F1 && keyCode <= GLFW.GLFW_KEY_F25)
+            return "F" + (keyCode - GLFW.GLFW_KEY_F1 + 1);
         return switch (keyCode) {
             case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_ENTER -> "ENTER";
+            case GLFW.GLFW_KEY_BACKSPACE -> "BKSP";
+            case GLFW.GLFW_KEY_DELETE -> "DEL";
+            case GLFW.GLFW_KEY_INSERT -> "INS";
+            case GLFW.GLFW_KEY_HOME -> "HOME";
+            case GLFW.GLFW_KEY_END -> "END";
+            case GLFW.GLFW_KEY_PAGE_UP -> "PGUP";
+            case GLFW.GLFW_KEY_PAGE_DOWN -> "PGDN";
+            case GLFW.GLFW_KEY_UP -> "↑";
+            case GLFW.GLFW_KEY_DOWN -> "↓";
+            case GLFW.GLFW_KEY_LEFT -> "←";
+            case GLFW.GLFW_KEY_RIGHT -> "→";
             case GLFW.GLFW_KEY_LEFT_SHIFT -> "L-SHIFT";
             case GLFW.GLFW_KEY_RIGHT_SHIFT -> "R-SHIFT";
             case GLFW.GLFW_KEY_LEFT_CONTROL -> "L-CTRL";
@@ -460,7 +474,7 @@ public final class PanelScreen extends Screen {
         else if (m instanceof SafeWalk) { ru = "Помогает не сойти с края блока при движении. / Зависит от правил сервера."; e = "Stops you from walking off block edges. / Depends on server rules."; }
         else if (m instanceof Step) { ru = "Изменяет высоту шага при перемещении. / Чит-функция: меняет механику движения."; e = "Changes how high you can step. / Cheat: changes movement."; }
         else if (m instanceof AutoClutch) { ru = "Пытается выбрать блок и поставить его при падении. / Чит-функция: автоматизирует действие."; e = "Tries to place a block when you fall. / Cheat: automates an action."; }
-        else if (m instanceof AutoBridge) { ru = "Автоматически идёт в выбранном направлении и ставит блоки перед собой. Есть режимы Ninja, чередование A/D и прыжок через заданное число блоков. / Автоматизация строительства: проверь правила сервера."; e = "Moves in the selected direction and places blocks ahead. Includes Ninja, alternating A/D and timed jumps. / Building automation: check server rules."; }
+        else if (m instanceof AutoBridge) { ru = "Автоматически идёт и ставит блоки. В режиме «Диагональ» держи камеру под углом: модуль чередует две оси постановки, не дёргая A/D. / Автоматизация строительства: проверь правила сервера."; e = "Moves and places blocks. In Diagonal mode, aim the camera diagonally: placement alternates between both axes without zigzagging A/D. / Building automation: check server rules."; }
         else if (m instanceof AutoTool) { ru = "Выбирает подходящий инструмент для блока или существа. / Зависит от правил сервера."; e = "Picks the right tool for a block or entity. / Depends on server rules."; }
         else if (m instanceof FastPlace) { ru = "Ускоряет использование предметов там, где это разрешено игрой. / Зависит от сервера."; e = "Speeds up item use where the game allows it. / Depends on the server."; }
         else if (m instanceof AntiAfk) { ru = "Выполняет заданные действия, чтобы персонаж не считался бездействующим. / Проверь правила сервера."; e = "Performs actions so you are not counted as idle. / Check server rules."; }
