@@ -42,7 +42,7 @@ import java.util.Map;
 public final class PanelScreen extends Screen {
     private static final float DW = 1000f, LINE = 14f, HEAD = 34f, PADX = 11f, TS = 0.92f, TK = 1.15f;
     private static final int ACCENT = 0x6EA8FF, TEXT = 0xFFF3F5FA, DIM = 0xFFA9B0C0; // TEXT/DIM need the FF alpha byte or UiFont skips them
-    private static final int K_MODULE = 0, K_SETTING = 1, K_FONT = 2, K_LANG = 3, K_SWITCH = 4, K_HELP = 5, K_FONTITEM = 6, K_POWER = 7;
+    private static final int K_MODULE = 0, K_SETTING = 1, K_FONT = 2, K_LANG = 3, K_SWITCH = 4, K_HELP = 5, K_FONTITEM = 6, K_POWER = 7, K_BIND = 8;
 
     private enum Cat {
         COMBAT("Combat", "Бой"), MOVE("Movement", "Движение"), RENDER("Visuals", "Визуал"), PLAYER("Player", "Игрок"), UTILITY("Utility", "Утилиты");
@@ -54,11 +54,14 @@ public final class PanelScreen extends Screen {
         boolean in(int x, int y) { return x >= x0 && x < x1 && y >= y0 && y < y1; }
     }
     private record Row(Setting setting, int y, int h, List<String> lines, String value) {}
-    private record Card(Module module, int col, int y, int h, List<Row> rows) {}
+    private record Card(Module module, int col, int y, int h, List<Row> rows, float expanded) {}
 
     private final List<Hit> hits = new ArrayList<>();
     private final List<Hit> topHits = new ArrayList<>();
     private final Map<Object, Float> anim = new IdentityHashMap<>();
+    private final Map<Module, Boolean> expanded = new IdentityHashMap<>();
+    private final Map<Module, Float> expandProgress = new IdentityHashMap<>();
+    private Module bindingModule;
     private final float[] scroll = new float[5], scrollTo = new float[5], maxScroll = new float[5];
     private final int[] colX = new int[5];
     private int colW, viewTop, viewBottom;
@@ -153,8 +156,10 @@ public final class PanelScreen extends Screen {
             rows.add(new Row(st, cy, h, lines, value));
             cy += h;
         }
-        int total = m.settings.isEmpty() ? s(HEAD) : cy + s(6);
-        return new Card(m, col, y, total, rows);
+        float progress = expandProgress.getOrDefault(m, 0f);
+        int rowsHeight = Math.max(0, cy - s(HEAD) - s(2) + s(6));
+        int total = s(HEAD) + Math.round(rowsHeight * progress);
+        return new Card(m, col, y, total, rows, progress);
     }
 
     private float anim(Object key, boolean on, float dt) {
@@ -211,6 +216,13 @@ public final class PanelScreen extends Screen {
         int th = Math.max(1, Math.round(U * 0.8f));
 
         Cat[] cats = Cat.values();
+        for (Module module : IslandMod.MODULES.all) {
+            float current = expandProgress.getOrDefault(module, 0f);
+            float target = Boolean.TRUE.equals(expanded.get(module)) ? 1f : 0f;
+            current += (target - current) * Math.min(1f, dt * 13f);
+            if (Math.abs(target - current) < 0.003f) current = target;
+            expandProgress.put(module, current);
+        }
         List<Card> cards = new ArrayList<>();
         int[] colH = new int[5];
         int[] count = new int[5];
@@ -283,6 +295,7 @@ public final class PanelScreen extends Screen {
 
         drawHelp(ctx, dt, th);
         if (fontOpen) drawFontMenu(ctx, x2, chipY + chipH + s(6), th);
+        if (bindingModule != null) drawBindPrompt(ctx, th);
 
         // master switch: when off, the columns are dimmed and locked
         if (powerT < 0.995f) Gfx.rr(ctx, gx0 - s(4), catY - s(4), 5 * colW + 4 * gap + s(8), viewBottom - catY + s(4), s(14), Gfx.c(Math.round(120 * (1f - powerT)), 0x06070B));
@@ -332,21 +345,30 @@ public final class PanelScreen extends Screen {
 
         int cyH = y + headH / 2;
         int tw = s(30), thh = s(17), tx = x + colW - px - tw;
-        int hr = s(7), hcx = tx - s(10) - hr;
-        txt(ctx, UiFont.wrap(tr, fi, shown(m), (hcx - hr - s(8) - (x + px)) / U / TS, 1).get(0), x + px, cyH, Gfx.lerp(0xFFB8BFCE, 0xFFFFFFFF, t));
+        int bindW = s(26), bindH = s(20), bindX = tx - bindW - s(7);
+        int hr = s(7), hcx = bindX - s(10) - hr;
+        String arrow = cd.expanded > 0.5f ? "⌃" : "⌄";
+        txt(ctx, arrow, x + px, cyH, 0xFF8FB8FF);
+        txt(ctx, UiFont.wrap(tr, fi, shown(m), (hcx - hr - s(8) - (x + px + s(12))) / U / TS, 1).get(0), x + px + s(12), cyH, Gfx.lerp(0xFFB8BFCE, 0xFFFFFFFF, t));
+        boolean waitingForKey = bindingModule == m;
+        Gfx.rr(ctx, bindX, cyH - bindH / 2, bindW, bindH, s(5), Gfx.c(waitingForKey ? 0xD8 : 0xA8, waitingForKey ? 0x24365A : 0x202633));
+        Gfx.ring(ctx, bindX, cyH - bindH / 2, bindW, bindH, s(5), Math.max(1, s(0.8f)), Gfx.c(waitingForKey ? 0xC0 : 0x40, waitingForKey ? ACCENT : 0xFFFFFF));
+        txtC(ctx, waitingForKey ? "…" : keyLabel(m.keyCode), bindX + bindW / 2f, cyH, waitingForKey ? 0xFFFFFFFF : 0xFFDCE8FF);
         boolean helpHover = (mx - hcx) * (mx - hcx) + (my - cyH) * (my - cyH) <= (hr + s(2)) * (hr + s(2)) && my >= viewTop && my < viewBottom;
         Gfx.disc(ctx, hcx, cyH, hr, Gfx.c(helpHover ? 0x44 : 0x26, 0xFFFFFF));
         txtC(ctx, "?", hcx, cyH, 0xFFF4F6FA);
         toggle(ctx, tx, cyH - thh / 2, tw, thh, t);
+        addHit(bindX, y, bindX + bindW, y + headH, K_BIND, m, null, 0);
         addHit(hcx - hr - s(3), y, hcx + hr + s(3), y + headH, K_HELP, m, null, 0);
         addHit(x, y, x + colW, y + headH, K_MODULE, m, null, 0);
-        if (cd.rows.isEmpty()) return;
+        if (cd.rows.isEmpty() || cd.expanded < 0.01f) return;
         Gfx.fill(ctx, x + px, y + headH, x + colW - px, y + headH + th, Gfx.c(0x1E, 0xFFFFFF));
+        Gfx.clip(ctx, x + px, y + headH, x + colW - px, y + cd.h);
 
         int kr = s(6);
         for (Row row : cd.rows) {
             int ry = y + row.y, rh = row.h;
-            if (ry + rh < viewTop || ry > viewBottom) continue;
+            if (ry + rh < viewTop || ry > viewBottom || ry >= y + cd.h) continue;
             Setting st = row.setting;
             boolean hov = mx >= x && mx < x + colW && my >= Math.max(ry, viewTop) && my < Math.min(ry + rh, viewBottom);
             if (hov) Gfx.rr(ctx, x + s(5), ry, colW - s(10), rh, s(9), Gfx.c(0x16, 0xFFFFFF));
@@ -378,8 +400,50 @@ public final class PanelScreen extends Screen {
                     txtC(ctx, row.value, cx0 + cw / 2f, cy0 + ch / 2f, 0xFFDCE8FF);
                 }
             }
-            addHit(x + s(4), ry, x + colW - s(4), ry + rh, K_SETTING, m, st, 0);
+            addHit(x + s(4), ry, x + colW - s(4), Math.min(ry + rh, y + cd.h), K_SETTING, m, st, 0);
         }
+        Gfx.unclip(ctx);
+    }
+
+    private String keyLabel(int keyCode) {
+        if (keyCode < 0) return "·";
+        String name = GLFW.glfwGetKeyName(keyCode, 0);
+        if (name != null && !name.isBlank()) return name.toUpperCase();
+        return switch (keyCode) {
+            case GLFW.GLFW_KEY_SPACE -> "SPACE";
+            case GLFW.GLFW_KEY_LEFT_SHIFT -> "L-SHIFT";
+            case GLFW.GLFW_KEY_RIGHT_SHIFT -> "R-SHIFT";
+            case GLFW.GLFW_KEY_LEFT_CONTROL -> "L-CTRL";
+            case GLFW.GLFW_KEY_RIGHT_CONTROL -> "R-CTRL";
+            case GLFW.GLFW_KEY_LEFT_ALT -> "L-ALT";
+            case GLFW.GLFW_KEY_RIGHT_ALT -> "R-ALT";
+            case GLFW.GLFW_KEY_CAPS_LOCK -> "CAPS";
+            case GLFW.GLFW_KEY_TAB -> "TAB";
+            default -> "K" + keyCode;
+        };
+    }
+
+    private void drawBindPrompt(DrawContext ctx, int th) {
+        String prompt = (UiFont.en ? "Press a key to bind toggle: " : "Нажмите клавишу для вкл./выкл.: ") + shown(bindingModule);
+        int w = Math.min(fbW - s(24), Math.round(tw(prompt)) + s(34));
+        int h = s(34), x = (fbW - w) / 2, y = fbH - s(58);
+        Gfx.rr(ctx, x, y, w, h, h / 2f, Gfx.c(0xF0, 0x141821));
+        Gfx.ring(ctx, x, y, w, h, h / 2f, th, Gfx.c(0x70, ACCENT));
+        txtC(ctx, prompt, x + w / 2f, y + h / 2f, TEXT);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (bindingModule != null) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                bindingModule = null;
+                return true;
+            }
+            if (keyCode != GLFW.GLFW_KEY_UNKNOWN) bindingModule.keyCode = keyCode;
+            bindingModule = null;
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     // ------------------------------------------------------------------ overlays
@@ -493,6 +557,7 @@ public final class PanelScreen extends Screen {
             if (!IslandMod.power && h.kind != K_POWER) continue;
             switch (h.kind) {
                 case K_POWER -> IslandMod.setPower(!IslandMod.power);
+                case K_BIND -> bindingModule = h.module;
                 case K_SWITCH -> switchRequested = true;
                 case K_FONT -> fontOpen = true;
                 case K_LANG -> UiFont.en = !UiFont.en;
@@ -517,8 +582,13 @@ public final class PanelScreen extends Screen {
         if (!IslandMod.power) return;
         if (fontOpen) { fontOpen = false; return; }
         for (Hit h : hits) {
-            if (h.in(mx, my) && h.setting instanceof ModeSetting ms) { ms.set(ms.get() - 1); return; }
-            if (h.in(mx, my)) return;
+            if (!h.in(mx, my)) continue;
+            if (h.kind == K_MODULE) {
+                expanded.put(h.module, !Boolean.TRUE.equals(expanded.get(h.module)));
+                return;
+            }
+            if (h.setting instanceof ModeSetting ms) { ms.set(ms.get() - 1); return; }
+            return;
         }
     }
 
