@@ -39,6 +39,12 @@ public final class ModuleManager {
             IslandMod.LOG.error("module {} failed and was disabled", autoTool.name, t);
             autoTool.setEnabled(false);
         }
+        try {
+            autoBridge.beforeTick(mc);
+        } catch (Throwable t) {
+            IslandMod.LOG.error("module {} failed and was disabled", autoBridge.name, t);
+            autoBridge.setEnabled(false);
+        }
     }
 
     public void tick(MinecraftClient mc) {
