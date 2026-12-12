@@ -83,6 +83,11 @@ final class Config {
         String moduleName = slash < 0 ? key : key.substring(0, slash);
         Module m = find(mm, moduleName);
         if (m == null) return;
+        if (slash >= 0 && key.substring(slash + 1).equals("key")) {
+            int code = Integer.parseInt(val);
+            m.keyCode = code >= -1 && code <= 348 ? code : -1;
+            return;
+        }
         if (slash < 0 || key.substring(slash + 1).equals("enabled")) { pendingEnabled.put(m.name, val); return; }
         String settingName = key.substring(slash + 1);
         for (Setting s : m.settings) {
@@ -113,6 +118,7 @@ final class Config {
         sb.append("ui.lang=").append(UiFont.en ? "en" : "ru").append('\n');
         sb.append("ui.texty=").append(UiFont.textDy).append('\n');
         for (Module m : mm.all) {
+            sb.append(m.name).append("/key=").append(m.keyCode).append('\n');
             if (!(m instanceof Freecam)) sb.append(m.name).append("/enabled=").append(IslandMod.power ? m.isEnabled() : IslandMod.saved.contains(m)).append('\n');
             for (Setting s : m.settings) {
                 sb.append(m.name).append('/').append(s.name).append('=');

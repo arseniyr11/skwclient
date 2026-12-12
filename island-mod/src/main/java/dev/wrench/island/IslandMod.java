@@ -21,6 +21,7 @@ public final class IslandMod implements ClientModInitializer {
     /** false = Dynamic Island, true = panel with categories. Kept until the game is closed. */
     static boolean panelStyle = true;
     private static boolean pageUpWasDown;
+    private static final boolean[] keyWasDown = new boolean[GLFW.GLFW_KEY_LAST + 1];
     /** Master switch: when false every module is off and the menus are locked. */
     public static boolean power = true;
     /** Modules that were enabled when the master switch was turned off (restored on turn-on). */
@@ -63,6 +64,19 @@ public final class IslandMod implements ClientModInitializer {
         mc.setScreen(newMenu());
     }
 
+    private static void handleModuleKeybinds(MinecraftClient mc) {
+        long window = mc.getWindow().getHandle();
+        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
+            boolean pressed = GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS;
+            boolean justPressed = pressed && !keyWasDown[key];
+            keyWasDown[key] = pressed;
+            if (!justPressed || mc.currentScreen != null || !power || key == GLFW.GLFW_KEY_PAGE_UP) continue;
+            for (Module module : MODULES.all) {
+                if (module.keyCode == key) module.toggle();
+            }
+        }
+    }
+
     private static void tick(MinecraftClient mc) {
         if (mc.getWindow() == null) return;
         boolean down = GLFW.glfwGetKey(mc.getWindow().getHandle(), GLFW.GLFW_KEY_PAGE_UP) == GLFW.GLFW_PRESS;
@@ -71,6 +85,7 @@ public final class IslandMod implements ClientModInitializer {
             else if (mc.currentScreen == null && mc.player != null) mc.setScreen(newMenu());
         }
         pageUpWasDown = down;
+        handleModuleKeybinds(mc);
         MODULES.tick(mc);
         Config.tick(mc, MODULES);
     }
