@@ -62,6 +62,7 @@ public final class PanelScreen extends Screen {
     private final Map<Module, Boolean> expanded = new IdentityHashMap<>();
     private final Map<Module, Float> expandProgress = new IdentityHashMap<>();
     private Module bindingModule;
+    private final boolean[] keyWasDown = new boolean[GLFW.GLFW_KEY_LAST + 1];
     private final float[] scroll = new float[5], scrollTo = new float[5], maxScroll = new float[5];
     private final int[] colX = new int[5];
     private int colW, viewTop, viewBottom;
@@ -85,6 +86,8 @@ public final class PanelScreen extends Screen {
         lastL = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         lastR = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         lastTab = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_TAB) == GLFW.GLFW_PRESS;
+        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
+            keyWasDown[key] = GLFW.glfwGetKey(win, key) == GLFW.GLFW_PRESS;
     }
 
     @Override public boolean shouldPause() { return false; }
@@ -446,20 +449,6 @@ public final class PanelScreen extends Screen {
         txtC(ctx, prompt, x + w / 2f, y + h / 2f, TEXT);
     }
 
-    @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (bindingModule != null) {
-            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
-                bindingModule = null;
-                return true;
-            }
-            if (keyCode != GLFW.GLFW_KEY_UNKNOWN) bindingModule.keyCode = keyCode;
-            bindingModule = null;
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
     // ------------------------------------------------------------------ overlays
 
     private static String helpText(Module m, boolean en) {
@@ -547,6 +536,15 @@ public final class PanelScreen extends Screen {
         boolean l = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean r = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         boolean tab = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_TAB) == GLFW.GLFW_PRESS;
+        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++) {
+            boolean keyDown = GLFW.glfwGetKey(win, key) == GLFW.GLFW_PRESS;
+            if (bindingModule != null && keyDown && !keyWasDown[key]) {
+                if (key == GLFW.GLFW_KEY_ESCAPE) bindingModule = null;
+                else bindingModule.keyCode = key;
+                bindingModule = null;
+            }
+            keyWasDown[key] = keyDown;
+        }
         boolean up = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_UP) == GLFW.GLFW_PRESS;
         boolean down = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_DOWN) == GLFW.GLFW_PRESS;
         if (up != down) { int c = columnAt(mx); scroll[c] = scrollTo[c] = Math.max(0f, Math.min(maxScroll[c], scrollTo[c] + (down ? 1 : -1) * 420f * U * dt)); }
