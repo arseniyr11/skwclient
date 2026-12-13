@@ -10,6 +10,8 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -26,6 +28,10 @@ public final class AutoBridge extends Module {
     public final NumSetting ninjaSneakTicks = add(new NumSetting("Ниндзя: приседание, тики", 1, 1, 3, 1));
     public final NumSetting jumpEveryBlocks = add(new NumSetting("Прыжок через N блоков", 0, 0, 12, 1));
     public final BoolSetting autoSprint = add(new BoolSetting("Автобег", true));
+    public final BoolSetting stopWhenBlocksEnd = add(new BoolSetting("Автостоп при окончании блоков", true));
+    public final NumSetting retreatTicksSetting = add(new NumSetting("Отход назад, тики", 4, 1, 10, 1));
+    public final BoolSetting warnAboutGaps = add(new BoolSetting("Предупреждать о дырках", true));
+    public final NumSetting gapScanDistance = add(new NumSetting("Дистанция проверки дырок", 4, 2, 8, 1));
 
     private final Map<KeyBinding, Boolean> forcedKeys = new IdentityHashMap<>();
     private int placeCooldown;
@@ -36,6 +42,9 @@ public final class AutoBridge extends Module {
     private int lastX = Integer.MIN_VALUE;
     private int lastZ = Integer.MIN_VALUE;
     private boolean jumpPending;
+    private boolean retreating;
+    private int retreatTicksRemaining;
+    private int gapWarningCooldown;
 
     public AutoBridge() { super("AutoBridge"); }
 
@@ -48,12 +57,24 @@ public final class AutoBridge extends Module {
                 || mc.currentScreen != null || Freecam.active()
                 || player.isSpectator() || player.hasVehicle()
                 || player.isTouchingWater() || player.isClimbing()
-                || player.getAbilities().flying
-                || !(player.getMainHandStack().getItem() instanceof BlockItem)) {
+                || player.getAbilities().flying) {
             stop();
             return;
         }
 
+        if (retreating) {
+            retreatSafely(mc, player);
+            return;
+        }
+        if (!(player.getMainHandStack().getItem() instanceof BlockItem)
+                || player.getMainHandStack().isEmpty()) {
+            if (stopWhenBlocksEnd.get()) beginEmptyRetreat(mc, player);
+            else stop();
+            return;
+        }
+
+        if (gapWarningCooldown > 0) gapWarningCooldown--;
+        if (warnAboutGaps.get()) warnIfGapAhead(player);
         if (placeCooldown > 0) placeCooldown--;
         int selectedStyle = style.get();
         boolean backwards = selectedStyle == 3;
@@ -116,6 +137,59 @@ public final class AutoBridge extends Module {
 
     @Override protected void onDisable() { stop(); }
     @Override public void onNoWorld(MinecraftClient mc) { stop(); }
+
+    private void beginEmptyRetreat(MinecraftClient mc, ClientPlayerEntity player) {
+        if (!hasSupportBehind(mc, player)) {
+            setEnabled(false);
+            return;
+        }
+        retreating = true;
+        retreatTicksRemaining = (int) retreatTicksSetting.get();
+        releaseKey(mc.options.forwardKey);
+        releaseKey(mc.options.sprintKey);
+        releaseKey(mc.options.leftKey);
+        releaseKey(mc.options.rightKey);
+        forceKey(mc.options.backKey, true);
+    }
+
+    private void retreatSafely(MinecraftClient mc, ClientPlayerEntity player) {
+        if (retreatTicksRemaining <= 0 || !hasSupportBehind(mc, player)) {
+            setEnabled(false);
+            return;
+        }
+        releaseKey(mc.options.forwardKey);
+        releaseKey(mc.options.sprintKey);
+        releaseKey(mc.options.leftKey);
+        releaseKey(mc.options.rightKey);
+        forceKey(mc.options.backKey, true);
+        retreatTicksRemaining--;
+    }
+
+    private boolean hasSupportBehind(MinecraftClient mc, ClientPlayerEntity player) {
+        double radians = Math.toRadians(player.getYaw());
+        double x = player.getX() + Math.sin(radians) * 0.8;
+        double z = player.getZ() - Math.cos(radians) * 0.8;
+        BlockPos behind = BlockPos.ofFloored(x, player.getY() - 1.0, z);
+        return mc.world.getBlockState(behind).isSolidBlock(mc.world, behind);
+    }
+
+    private void warnIfGapAhead(ClientPlayerEntity player) {
+        if (gapWarningCooldown > 0) return;
+        double radians = Math.toRadians(player.getYaw());
+        double dx = -Math.sin(radians);
+        double dz = Math.cos(radians);
+        int floorY = player.getBlockPos().getY() - 1;
+        int distance = (int) gapScanDistance.get();
+        for (int step = 2; step <= distance; step++) {
+            BlockPos ahead = BlockPos.ofFloored(player.getX() + dx * step, floorY,
+                    player.getZ() + dz * step);
+            if (!player.getWorld().getBlockState(ahead).isSolidBlock(player.getWorld(), ahead)) {
+                player.sendMessage(Text.literal("⚠ СТОП! Впереди возможен разрыв моста").formatted(Formatting.RED), true);
+                gapWarningCooldown = 30;
+                return;
+            }
+        }
+    }
 
     private boolean placeNextBlock(MinecraftClient mc, ClientPlayerEntity player, Direction direction) {
         BlockPos support = BlockPos.ofFloored(player.getX(), player.getY(), player.getZ()).down();
@@ -210,5 +284,8 @@ public final class AutoBridge extends Module {
         placeCooldown = diagonalAxisCount = diagonalAxisIndex = sneakTicksRemaining = crossedBlocks = 0;
         lastX = lastZ = Integer.MIN_VALUE;
         jumpPending = false;
+        retreating = false;
+        retreatTicksRemaining = 0;
+        gapWarningCooldown = 0;
     }
 }
