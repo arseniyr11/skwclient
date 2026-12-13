@@ -74,7 +74,7 @@ public final class AutoBridge extends Module {
         }
 
         if (gapWarningCooldown > 0) gapWarningCooldown--;
-        if (warnAboutGaps.get()) warnIfGapAhead(player);
+        if (warnAboutGaps.get()) warnIfGapAhead(mc, player);
         if (placeCooldown > 0) placeCooldown--;
         int selectedStyle = style.get();
         boolean backwards = selectedStyle == 3;
@@ -173,7 +173,7 @@ public final class AutoBridge extends Module {
         return mc.world.getBlockState(behind).isSolidBlock(mc.world, behind);
     }
 
-    private void warnIfGapAhead(ClientPlayerEntity player) {
+    private void warnIfGapAhead(MinecraftClient mc, ClientPlayerEntity player) {
         if (gapWarningCooldown > 0) return;
         double radians = Math.toRadians(player.getYaw());
         double dx = -Math.sin(radians);
@@ -183,7 +183,7 @@ public final class AutoBridge extends Module {
         for (int step = 2; step <= distance; step++) {
             BlockPos ahead = BlockPos.ofFloored(player.getX() + dx * step, floorY,
                     player.getZ() + dz * step);
-            if (!player.getWorld().getBlockState(ahead).isSolidBlock(player.getWorld(), ahead)) {
+            if (!mc.world.getBlockState(ahead).isSolidBlock(mc.world, ahead)) {
                 player.sendMessage(Text.literal("⚠ СТОП! Впереди возможен разрыв моста").formatted(Formatting.RED), true);
                 gapWarningCooldown = 30;
                 return;
